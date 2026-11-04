@@ -1,6 +1,6 @@
 # Hackathon VX · Desafio 01 — Cadastro e saneamento de materiais
 
-Briefing para agentes. Fontes, em `/mnt/c/Users/mathe/Downloads/Desafio 01/Desafio 01/`:
+Briefing para agentes. Fontes, em `Desafio 01/`:
 `Hackathon VX · Desafio 01 — Dossiê do problema ….pdf` (40 p., a fonte mais detalhada),
 `Hackathon_VX_Desafio01_Guia_Executivo.pdf` (7 p.) e `User Stories/*.png`. Se este arquivo e os PDFs
 divergirem, vale o PDF.
