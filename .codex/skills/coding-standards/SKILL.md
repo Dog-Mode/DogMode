@@ -8,7 +8,7 @@ argument-hint: "[path | --fix]  (default: the staged + unstaged diff)"
 
 Applies `.claude/rules/coding-standards.md`. **Do not restate the rule** — read it, then check against it.
 
-For files under `services/<service>/`, the yardstick is that service's `AGENTS.md` "Conventions" section, not the Python defaults. Audit each service in a diff against its own conventions, and report per service.
+For files under `services/<service>/`, the yardstick is that service's `AGENTS.md` "Conventions" section, not the Python defaults. Audit each service in a diff against its own conventions, and report per service. The greps in step 2 and the rewrites in step 4 encode the **defaults**: before running them on a service, drop every check its conventions override, and add checks for what its conventions require. Where the service is silent, use the precedence in `coding-standards.md`.
 
 Not the same as the built-in `/simplify`: that one chases reuse and efficiency and edits code. This one checks conformance to *this repo's written conventions* and **reports before touching anything**.
 
@@ -64,7 +64,7 @@ If a file is clean, say it is clean. Do not manufacture findings.
 
 ## 4. `--fix`
 
-Only with `--fix`, and only these **unambiguous mechanical** conversions:
+Only with `--fix`, and only these **unambiguous mechanical** conversions, and only in a service whose conventions call for the target form (explicitly, or through the Python-defaults fallback in `coding-standards.md`). **Never rewrite code toward a default its service's conventions override**; report the item instead:
 
 - `logger.x(f"… {a} …")` → `logger.x("… %s …", a)`
 - `Optional[X]` → `X | None`, `Dict[K, V]` → `dict[K, V]`, `List[X]` → `list[X]`, `Tuple[...]` → `tuple[...]`, pruning the now-unused `typing` import
