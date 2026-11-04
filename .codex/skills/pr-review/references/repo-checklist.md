@@ -4,8 +4,10 @@ Run these against the diff. A hit is a finding only after you read it in context
 
 ## Hard-fail greps
 
+The `logger` f-string, `print(`, legacy typing and frontend-style rows are the harness defaults. For a diff under `services/<service>/`, drop any row that service's `AGENTS.md` "Conventions" allows, and report what remains at the severity `rules/pr-review.md` gives it.
+
 ```bash
-grep -n 'logger\.\w*(f"'                 # f-string in a logging call
+grep -n 'logger\.\w*(f"'                 # f-string in a logging call (default convention)
 grep -n 'detail=str(e)\|detail=f"'       # exception text leaked to the client
 grep -n -A1 'except' | grep 'pass'       # silent swallow
 grep -n '\.client(\|\.resource(\|requests\.\|time\.sleep'   # sync/blocking call — must be offloaded
