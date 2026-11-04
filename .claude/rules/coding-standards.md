@@ -9,11 +9,14 @@ description: Which conventions win per microservice, plus the Python defaults fo
 
 Each microservice has one owner, who picks its language, stack and style. Services do not share conventions.
 
-- **Before editing anything under `services/<service>/`, read `services/<service>/AGENTS.md`.** Its "Conventions" section wins over everything below and over `backend.md`/`frontend.md`.
+- **Before editing anything under `services/<service>/`, read `services/<service>/AGENTS.md`.** Its "Conventions" section wins over the style and stack idioms in this file, `backend.md`, `frontend.md`, the `pr-review` checklist and the `coding-standards` skill. It never wins over the invariants in the last bullet.
 - **Never carry one service's conventions into another**, even when they share a language. Read the neighbouring code of *that* service.
-- If the service's `AGENTS.md` is silent on a point, follow its existing code. If there is no code either, ask the owner instead of importing a default. The Python defaults below apply only to a Python service that defines none of its own.
+- When the service's `AGENTS.md` is silent on a point (or says `TBD`), resolve it in this order, and stop at the first that answers:
+  1. Follow the service's existing code.
+  2. No code to follow, and the service is Python ⇒ use the Python defaults below, and say in the PR body that you did so, so the owner can confirm or override.
+  3. Any other language ⇒ ask the owner instead of importing a default.
 - **Changing a service's conventions is the owner's call.** Propose it; never rewrite that service's `AGENTS.md` conventions unasked.
-- What is **not** optional in any service: the harness process rules (`pipeline.md`, `managing-git.md`), the secrets and env rules in `general.md`, logging every caught error, never leaking stack traces to a client, and comments that explain *why*.
+- What is **not** optional in any service: the harness process rules (`pipeline.md`, `managing-git.md`), the secrets and env rules in `general.md`, logging every caught error, never leaking an exception message or stack trace to a client, auth and ownership checks on routes, no hardcoded model id, region, endpoint or resource identifier, and comments that explain *why*.
 
 ## Python defaults
 
