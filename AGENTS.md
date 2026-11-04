@@ -205,7 +205,8 @@ dois lados.
 
 Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
 `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
-novo entra nesta tabela no mesmo commit que adiciona o submodule.
+novo entra nesta tabela no mesmo commit que adiciona o submodule. A fonte de verdade de dono e stack é o
+`AGENTS.md` do serviço; esta tabela é só um índice e é atualizada no commit do pai que sobe o ponteiro.
 
 ## Regras de trabalho
 

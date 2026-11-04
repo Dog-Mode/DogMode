@@ -108,7 +108,7 @@ The two files in the service repo are a one-line `CLAUDE.md` with `@AGENTS.md`, 
 | Conventions | Style, naming, logging, error handling, tests: whatever the owner picked |
 | Contracts | APIs and events it exposes and consumes, with a link to each spec |
 
-A section the owner has not decided yet says `TBD` rather than being left out. In the parent, add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule.
+A section the owner has not decided yet says `TBD` rather than being left out. In the parent, add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule. The service's own `AGENTS.md` is authoritative; the root row is an index, so a change to the service's Owner or Stack updates the root row in the parent commit that bumps the pointer.
 
 ### Change a service
 
