@@ -1,0 +1,4 @@
+[submodule "services/etl-materiais"]
+	path = services/etl-materiais
+	url = ../etl-materiais.git
+	branch = main
