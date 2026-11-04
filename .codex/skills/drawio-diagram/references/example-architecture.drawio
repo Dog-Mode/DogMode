@@ -1,0 +1,115 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="LLM application overview" id="llm-app-overview">
+    <mxGraphModel dx="1200" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1"
+                  arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850"
+                  math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="client" value="Client&#10;(web / CLI)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="api" value="API service&#10;auth + routes + streaming" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="280" y="200" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="agent" value="Agent graph" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingLeft=8;fontStyle=2;fillColor=none;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="60" width="300" height="460" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="plan" value="plan&#10;(route + tier)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="agent">
+          <mxGeometry x="70" y="50" width="160" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="retrieve" value="retrieve" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="agent">
+          <mxGeometry x="70" y="140" width="160" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="chat" value="chat" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="agent">
+          <mxGeometry x="70" y="230" width="160" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="guard" value="output guard" style="rounded=1;whiteSpace=wrap;html=1;arcSize=20;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="agent">
+          <mxGeometry x="70" y="340" width="160" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="model" value="Model provider&#10;fast / capable tiers" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="100" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="tools" value="External tools&#10;(third-party APIs)" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="880" y="220" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="cache" value="Hot store&#10;checkpoints, TTL" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="280" y="600" width="160" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="durable" value="Durable store&#10;system of record" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="520" y="600" width="160" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="vector" value="Vector store&#10;knowledge base" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="760" y="600" width="160" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-client-api" value="request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="client" target="api">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-api-plan" value="invoke" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="plan">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-plan-retrieve" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="plan" target="retrieve">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-retrieve-chat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="retrieve" target="chat">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-chat-guard" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="chat" target="guard">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-guard-api" value="reply" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;jumpStyle=arc;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="guard" target="api">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="480" y="425"/></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e-retrieve-vector" value="similarity search" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;jumpStyle=arc;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="retrieve" target="vector">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="840" y="225"/></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e-chat-model" value="generate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="chat" target="model">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-chat-tools" value="tool loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;startArrow=classic;startFill=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="chat" target="tools">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-api-cache" value="checkpoint&#10;+ ownership" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="cache">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e-api-durable" value="append turn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;jumpStyle=arc;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="durable">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="400" y="540"/><mxPoint x="600" y="540"/></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="The hot store expires: anything written only there&#10;is gone when the TTL lapses. The durable store is&#10;the system of record — on a checkpoint miss, seed&#10;the hot store from it instead of starting fresh.&#10;&#10;Every reply passes the output guard. No edge&#10;bypasses it." style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#ffffcc;strokeColor=#d6b656;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="200" height="160" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,195 @@
+# Hackathon VX · Desafio 01 — Cadastro e saneamento de materiais
+
+Briefing para agentes. Fontes, em `/mnt/c/Users/mathe/Downloads/Desafio 01/Desafio 01/`:
+`Hackathon VX · Desafio 01 — Dossiê do problema ….pdf` (40 p., a fonte mais detalhada),
+`Hackathon_VX_Desafio01_Guia_Executivo.pdf` (7 p.) e `User Stories/*.png`. Se este arquivo e os PDFs
+divergirem, vale o PDF.
+
+## O problema
+
+Empresas industriais (mineração, energia, petróleo, saneamento) mantêm dezenas a centenas de milhares de
+itens MRO (peças, insumos, ferramentas, EPIs). O cadastro de materiais alimenta compras, estoque,
+manutenção, recebimento e fiscal, e ninguém confia nele. A causa raiz é a **identidade de material não
+confiável**: ninguém sabe, com evidência, se um item já existe, o que ele é e se pode ser usado.
+
+Sintomas do briefing:
+
+| Sintoma | Registro | Erro |
+|---|---|---|
+| Duplicidade | `10293847` VALVULA ESFERA 2POL INOX 316 ROSCA NPT · `20384756` VALV ESF 2" AISI 316 NPT · `10482213` VALVULA DE ESFERA DN 50 CORPO INOX 316 EXTREMIDADE NPT | Mesma válvula com 3 códigos |
+| Atributo ausente | `17730415` PARAFUSO SEXTAVADO M12X50 ZINCADO | Sem classe de resistência (8.8? 10.9?) |
+| Classificação errada | `24019866` PORCA SEXTAVADA M16 CLASSE 8 ZINCADA NCM 7318.15.00 | 7318.15 é parafuso; porca é 7318.16.00 |
+
+Ciclo a quebrar: **a busca falha → pedem código novo → a base se fragmenta → a busca piora**.
+
+## Entregáveis
+
+1. **MVP funcional**, demonstrado na prática.
+2. **Análise** de mercado e do problema.
+3. **Pitch de 5 min**: 0:00–0:30 dor e usuário · 0:30–1:10 caso e impacto · 1:10–3:40 demo ·
+   3:40–4:20 avaliação e limites · 4:20–5:00 comprador, diferencial e expansão.
+
+Dados que o time recebe (**ainda não chegaram**): base de materiais fictícia com defeitos típicos (os
+últimos 15 registros são produtos reais), pedidos de cadastro em formatos variados e o material do PDM.
+Catálogos de fabricante, normas e a tabela NCM oficial são permitidos, **desde que a fonte de cada dado
+fique registrada**. Até os dados chegarem, todo exemplo além do briefing é ilustrativo.
+
+## Recorte do MVP
+
+Ajudar o **analista de cadastro** a decidir, para cada pedido, entre três saídas:
+
+| Saída | Quando |
+|---|---|
+| **REUTILIZAR** | Mesmo material identificado com evidência suficiente. O analista confirma o código. |
+| **PROPOR NOVO** | Especificação suficiente, busca feita, nenhum cadastro do mesmo material. |
+| **ESCLARECER** | Falta atributo decisivo, há ambiguidade ou conflito. Gera pergunta objetiva ao solicitante. |
+
+Fluxo: interpretar o pedido (preservando o original) → aplicar o PDM da família → buscar candidatos
+(texto + sinônimos + abreviações + referência de fabricante) → comparar atributo a atributo → decidir →
+registrar decisão, evidências e responsável. A resposta do solicitante volta ao início como complemento.
+Toda saída, inclusive a pergunta, fica registrada.
+
+Construir: entrada do pedido, comparação lado a lado, indicação de lacunas, fonte por atributo,
+registro e exportação da proposta. O mesmo motor aplicado a uma amostra da base gera **propostas** de
+saneamento (ex.: consolidar as 3 válvulas, sinalizar o NCM da porca).
+
+**Fora do MVP:** executar consolidação no ERP · decidir NCM sem o fiscal · aprovar substituição entre
+materiais diferentes · dimensionar estoque ou prever demanda. Extensão opcional: consulta de
+disponibilidade com dados simulados, **identificados como simulados**.
+
+### Exemplo de ponta a ponta
+
+Pedido: `preciso de 10 parafuso sextavado m16 x 60 galvanizado 8.8 din 933 pra peneira`
+
+| Trecho | Natureza | Destino |
+|---|---|---|
+| `10` | Quantidade | Requisição, **não** o cadastro |
+| `parafuso sextavado` | Família | Escolhe o PDM |
+| `m16 x 60` | Bitola, comprimento | Identificação |
+| `8.8` | Classe de resistência | Identificação |
+| `din 933` | Norma | Identificação; implica ROSCA: METRICA GROSSA (modo "inferido de norma") |
+| `galvanizado` | Acabamento | Ambíguo (a fogo ou zincado?) → pergunta, se distinguir códigos na base |
+| `pra peneira` | Aplicação | Contexto operacional, **não** identidade |
+
+Formato de descrição sugerido (a confirmar com o PDM): nome do item + pares `ATRIBUTO: VALOR` separados
+por `;`, maiúsculas, sem acento. Ex.: `VALVULA ESFERA; DIAMETRO NOMINAL: 2POL; CLASSE PRESSAO: 800#;
+MATERIAL CORPO: ACO INOX FORJADO A182 F316`.
+
+## Regras de domínio que o código não pode violar
+
+**Identidade**
+- Parecido, igual e substituível são três julgamentos diferentes. Similaridade de texto encontra
+  candidatos e **não prova** identidade.
+- Só a coincidência dos **atributos decisivos** do PDM confirma igualdade. Uma divergência em qualquer
+  um deles separa. Um atributo **ausente não confirma nem nega**.
+- Registro incompleto não serve de ponte: A (M12×50 8.8), B (M12×50 sem classe) e C (M12×50 10.9) **não**
+  se juntam. B gera pergunta.
+- Prefira precisão a cobertura. Juntar materiais diferentes é o erro mais caro (peça errada na
+  aplicação, saldo e histórico corrompidos, difícil de desfazer). Nunca consolide sem confirmação humana.
+- Substituição aprovada numa aplicação **não** torna dois materiais duplicados. Registre-a à parte, com
+  condições.
+- Diferenças por unidade industrial (ponto de reposição, localização) não são inconsistência.
+
+**Detalhes técnicos que enganam a comparação**
+- Sufixo identifica variante: SKF `6206-2RSH` (vedação) ≠ `6206-2Z` (placa), mesmas dimensões 30×62×16.
+- DN é designação nominal. `2POL = 2" = DN 50` só vale por regra explícita do PDM, nunca por conversão.
+- Rosca: NPT (60°) ≠ ISO 7/1 (55°). Material: A182 F316 (forjado) ≠ A351 CF8M (fundido).
+
+**Normalização segura**
+1. Preserve sempre o valor original.
+2. Registre cada transformação e a regra que a justificou.
+3. Use a forma normalizada para buscar e comparar, **nunca para sobrescrever**.
+4. Hífens, barras e sufixos em referência de fabricante são significativos por padrão.
+
+Armadilhas: `1,25` lido como 125 · `1/2` virando `12` · `00123` virando `123` · `6O06` (letra O) no lugar
+de `6006` · `6206-2RSH` virando `6206` · descrição truncada sem aviso.
+
+**Unidades:** unidade de compra ≠ unidade de estoque. 12 caixas × 10 = 120 un. "Caixa" não tem conteúdo
+universal: só converta com fator **cadastrado e confirmado**.
+
+**Estados de atributo** (nunca um campo vazio genérico): `confirmado` · `não informado` ·
+`não encontrado` · `não se aplica` · `conflitante` · `proposto, aguardando validação`. Nada sem fonte vira
+`confirmado`.
+
+**Registro de evidência** (um por valor): fonte (documento/URL) · produto/variante que a fonte descreve ·
+localização (página, tabela, linha, coluna) · versão/data · valor original e conversão aplicada · modo
+(`extraído`, `inferido de norma`, `informado pelo solicitante`) · aprovador e data. A governança é **por
+atributo**, não por registro. Catálogo de variante vizinha não prova nada.
+
+**Autoridade por atributo:** dimensão, material e classe de pressão → fabricante · valores de norma →
+a norma (ex. DIN 933) · grupo interno → empresa · substituição → engenharia · NCM → fiscal.
+
+**NCM:** classifica para fins fiscais e não prova identidade. Três checagens: código inexistente na
+tabela vigente (regra automática) · código válido incompatível com a família (ex.: família "porca" fora
+de 7318.16 → alerta) · caracterização insuficiente (completar a especificação primeiro). O produto
+sinaliza e propõe candidatos; quem decide é o fiscal.
+
+**Consolidação:** o MVP gera uma **proposta** revisável: código mantido, códigos a bloquear ("usar
+10293847"), evidências, descrição padronizada com estado de cada atributo, diferenças de unidade, vínculos
+a tratar e aprovador/status. Não executa migração.
+
+## Divisão de trabalho
+
+| Quem | Faz |
+|---|---|
+| IA | Interpreta texto livre, sugere família, recupera candidatos, extrai de catálogos, redige pergunta, explica diferenças |
+| Regras | Conversão com fator cadastrado, obrigatoriedade por família, formato, consistência família × NCM |
+| Pessoas | Consolidar códigos, aprovar substituição, alterar NCM, gravar atributo que muda a identidade |
+
+Confiança declarada pelo modelo **não** é probabilidade calibrada. Caso inconclusivo é encaminhado, nunca
+preenchido por suposição. Priorize a revisão humana por risco e benefício, para não criar um novo
+gargalo.
+
+## Usuários e User Stories
+
+| Persona | História | Papel no produto | Critério de aceite |
+|---|---|---|---|
+| Rafael, técnico de manutenção | Achar a peça sem conhecer a linguagem do cadastro | Entrada do fluxo | Com evidência, encaminha com código existente. Sem ela, recebe orientação clara e pode responder "não sei" com o contexto preservado. O sistema não escolhe variante por suposição. |
+| Camila, analista de cadastro (**usuária principal**) | Decidir sem refazer a investigação | Núcleo do MVP | Entende e revisa a recomendação. Campo sem evidência fica como desconhecido. Novo cadastro só com especificação suficiente e busca feita. Proposta editável, aprovável e exportável. |
+| Bruno, engenheiro de manutenção | Parecer igual ≠ poder usar no mesmo lugar | Qualidade da decisão | O registro sem classe não une os outros dois. Substituição aprovada não vira duplicidade. Distingue mesmo item, item diferente e informação insuficiente. |
+| Juliana, compradora | Cotar a mesma coisa com todos | Utilidade do resultado | Descrição padronizada com pendências explícitas, unidade de compra e de estoque separadas, referência de fabricante preservada. Caixa→unidade só com fator confirmado. |
+| Fernanda, gerente de suprimentos | Onde corrigir e se está dando resultado | Patrocínio | Propostas por família, tipo de problema e evidência, sem consolidar no ERP. Histórico de sugerido, revisado, aprovado e rejeitado. Antes/depois com tamanho da amostra. Separa melhoria cadastral, oportunidade e benefício realizado. |
+
+## Roteiro da demo
+
+1. **Reutilizar:** `valv esf 2 aisi 316 npt` encontra o código existente.
+2. **Esclarecer:** parafuso sem classe gera pergunta, não devolução.
+3. **Enriquecer:** `6206-2RSH` ganha Ø int. 30 mm e Ø ext. 62 mm do catálogo SKF, com fonte visível.
+4. **Separar:** M12×50 sem classe não é unido a 8.8 nem a 10.9.
+5. **Sanear:** o motor propõe consolidar as 3 válvulas e sinaliza o NCM da porca.
+
+Mostre também um caso em que o sistema **não consegue concluir** e pede ajuda.
+
+## Avaliação
+
+Monte o **gabarito antes** de ajustar a solução. Rotule cada par como `mesmo material`, `diferentes` ou
+`informação insuficiente`. Inclua casos difíceis (duplicidade com escrita muito diferente, itens
+distintos com escrita quase igual, registro incompleto, fonte conflitante, atributo recuperável, item
+difícil de achar, correção que exige aprovação) e reserve parte deles para a avaliação final.
+
+Métricas: precisão das sugestões (com tamanho da amostra) · cobertura de duplicidades conhecidas ·
+**junções indevidas** (o erro mais grave) · enriquecimento correto e com fonte aplicável · completude por
+família · tempo ativo, devoluções e carga de revisão.
+
+No pitch, cada número diz em que estágio está: identificado → estimado → aprovado → executado →
+realizado. Não conte o mesmo efeito duas vezes nem apresente economia simulada como observada. Reduzir
+códigos não reduz estoque (3 códigos × 5 un. continuam sendo 15 un.).
+
+## Pendências
+
+Ainda sem resposta: tamanho da base e famílias predominantes · frequência de cada um dos 12 tipos de
+defeito · famílias cobertas pelo PDM e atributos obrigatórios · formatos dos pedidos · se há unidades,
+fatores, fábricas e saldos · quais dos 15 reais têm catálogo público · duplicidades conhecidas para o
+gabarito · diferencial a defender no pitch. A aposta inicial são as famílias de alto risco: fixadores,
+válvulas e rolamentos.
+
+Não há código nem stack escolhida. Ao criar o projeto, registre aqui a stack, o layout e os comandos de
+teste.
+
+## Regras de trabalho
+
+O harness vive em `.claude/` (Claude Code) e em `.codex/` (Codex), e os dois são idênticos. Ponto de
+entrada de toda tarefa não trivial: `rules/pipeline.md`. Sempre valem `rules/general.md`,
+`rules/coding-standards.md` e `rules/managing-git.md`. Sob demanda: `rules/backend.md` (código e testes),
+`rules/frontend.md` (UI), `rules/implementation.md` (feature nova) e `rules/pr-review.md` (review). As
+skills estão em `skills/`.

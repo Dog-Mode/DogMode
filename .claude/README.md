@@ -1,0 +1,85 @@
+# AI-engineering harness
+
+A portable Claude Code harness for LLM-application work: rules that stay in context, skills
+invoked on demand, and a permission policy. Nothing here names a specific project — every
+repo-specific fact is written as a **discovery instruction** ("read the lockfile to find the
+package manager", "check which workflows trigger on `pull_request`") rather than an assertion,
+so the harness is correct in a repo it has never seen.
+
+It is opinionated about LLM applications specifically: agent state discipline, prompt-injection
+surface, model tiering and token cost, hot-vs-durable conversation memory, evals, and streaming
+contracts.
+
+## Install
+
+1. Copy `.claude/` into the target repo root.
+2. Paste the **Working agreements** block below into the repo's `CLAUDE.md` (or `AGENTS.md`),
+   right after the project overview.
+3. Add `.claude/settings.local.json` to `.gitignore`, and keep `.claude/settings.json` committed
+   — the first is per-machine (model pins, provider env vars), the second is the shared policy.
+4. Optional: add `.mcp.json` for the Miro server — see
+   `skills/miro-diagram/references/mcp-setup.md`.
+
+```markdown
+## Working agreements
+
+The four rules below are always in context:
+
+@.claude/rules/general.md
+@.claude/rules/pipeline.md
+@.claude/rules/coding-standards.md
+@.claude/rules/managing-git.md
+
+These are **not** auto-loaded — read the file when the row's trigger applies:
+
+| Rule | Read it when |
+|---|---|
+| `.claude/rules/backend.md` | touching application source or tests |
+| `.claude/rules/frontend.md` | touching UI code or the API contract doc |
+| `.claude/rules/implementation.md` | building a new feature (Pipeline Track B) |
+| `.claude/rules/pr-review.md` | reviewing a diff or a PR |
+
+`.claude/rules/pipeline.md` is the entry point for every non-trivial task: pick a track
+(bug fix / new feature / open-ended problem) and follow its stages.
+```
+
+## Rules
+
+| Rule | Loaded | What it governs |
+|---|---|---|
+| `general.md` | always | Toolchain and package-manager discovery, dependency hygiene, env vars, secrets, which docs to distrust |
+| `pipeline.md` | always | The three tracks (bug / feature / open problem), their gates, and the cross-track invariants |
+| `coding-standards.md` | always | Typing, docstrings, imports, lazy logging, the two error shapes, async discipline |
+| `managing-git.md` | always | Branching, commit messages **matched to the repo's own history**, never-commit categories |
+| `backend.md` | on demand | Agent-graph invariants, route auth and ownership, hot vs durable stores, evals |
+| `frontend.md` | on demand | TypeScript strictness, services layer, session handling, the streaming-client contract |
+| `implementation.md` | on demand | Spec format, vertical slices, the docs touch list, definition of done |
+| `pr-review.md` | on demand | Hard-fail findings, contract sync, cost and infra findings, the severity ladder |
+
+## Skills
+
+| Skill | Use it for |
+|---|---|
+| `implementation` | Building a feature end to end in its own worktree cut from the remote's main — the executable form of Pipeline Track B |
+| `grilling` | Adversarially attacking a plan, spec, or diff before committing to it |
+| `pr-review` | Orchestrating a review: delegate correctness to the built-ins, then apply the repo layer |
+| `managing-git` | Branch, stage, commit, and recover safely |
+| `github-cli` | PRs, issues, workflow runs, and secrets via `gh` — read first, mutate only on approval |
+| `coding-standards` | Auditing a diff against the written conventions (the substitute when no linter exists) |
+| `drawio-diagram` | Hand-authoring an editable `.drawio` as uncompressed mxGraph XML |
+| `miro-diagram` | Building a shared Miro board through an MCP server |
+
+## Tuning it to your repo
+
+The harness is designed to work unmodified, but three things are worth a pass on arrival:
+
+- **`settings.json`** — the allow list covers common read-only and test commands across several
+  ecosystems. Trim it to your stack, and add your task-runner targets.
+- **`coding-standards.md`** — it encodes Python-and-TypeScript conventions. If your project's
+  language or house style differs, this is the one rule to rewrite rather than adapt.
+- **Worktrees** — every change (any track, trivial or not) is built in `worktrees/<slug>` from `origin/<default>`. Add
+  `/worktrees/` to `.gitignore` and a prune entry point (this repo: `scripts/prune_worktrees.sh`
+  behind `make worktree-prune`). Adjust the branch prefix to the repo's own convention.
+- **Anything that turns out to be a stable fact in your repo** (the package manager, whether CI
+  gates PRs, the commit convention) is better stated in your `CLAUDE.md` than rediscovered every
+  session. The discovery instructions are the safe default, not the optimum.

@@ -1,0 +1,23 @@
+---
+name: managing-git
+description: Branching, commit message, and PR conventions — read the repo's own history and match it.
+---
+
+# Managing git
+
+- **Never commit to the default branch.** Branch first, always. Confirm the default with `git branch --show-current` and `git symbolic-ref refs/remotes/origin/HEAD`.
+- **Match the repo's existing conventions instead of importing your own.** Before the first commit of a session, read `git log --oneline -30` and `git branch -a`, and follow what you find:
+  - **Branch naming** — copy the dominant prefix and separator style (`feat/`+`_`, `feature/`+`-`, ticket ids, or no prefix). If several styles coexist, use the most recent dominant one and do not invent a new one.
+  - **Commit subjects** — copy the dominant style: casing, imperative vs gerund, typical length, whether a type prefix or scope is used. **If the history uses Conventional Commits, use them. If it does not, do not introduce them.** Same for emoji: match, never introduce.
+  - **History shape** — if the history is squash/merge commits from PRs, do not rewrite it; if the project rebases, follow that.
+- **Every change is made in a worktree** — feature, bug fix, doc or rule edit, dependency bump — never in the primary checkout: `worktrees/<slug>` at the project root, on a new `feat/<slug>` branch cut from a freshly fetched `origin/<default>` — never from local `main` or whatever HEAD is. Create and enter it per Pipeline Track B stage 2.
+- **Worktree cleanup goes through `make worktree-prune`** (dry-run by default), which only removes clean worktrees whose branch is already merged. Never `git worktree remove --force`, and never remove a worktree holding uncommitted or unpushed work. The script does not delete remote branches; that stays a user action.
+- Whatever the style, a subject must say *what changed*. **Banned in every repo: a bare `fix`, `update`, `changes`, `wip`.** Add a body only when it carries information the subject cannot.
+- One logical change per commit. Never mix a refactor with a behaviour change.
+- **Never `git add -A`.** Stage explicit paths, and show `git status --short` before staging.
+- Forbidden: `git commit --no-verify`, `git reset --hard`, `git clean -fd`, and amending anything already pushed.
+- **Never commit a file from these categories**, whether or not it happens to be gitignored: env files (`.env*`, except a committed example), infrastructure variable files (`*.tfvars`, `*.tfvars.json`, except an example), cloud or service credential files (keys, service-account JSON, `*.pem`), local editor/agent settings overrides, and log or generated-data directories. If one is staged or present in a diff, **refuse and say which file** rather than committing around it.
+- **Commit or push only when the user asks** — except after a rebase (next rule).
+- **After every rebase, push — always, whatever the rebase was** (onto `origin/main`, interactive, `--continue`, `--autosquash`, or conflict resolution) and whether or not the branch was pushed before. A rebased branch left local-only silently diverges from the remote and the PR. Push with `git push --force-with-lease` (plain `--force` is forbidden), or `git push -u origin <branch>` if the branch has no upstream. If the push is rejected or fails, report it; never leave the rebase "done" with the push skipped. A rebase you abort (`--abort`) rewrote nothing and needs no push.
+- Open PRs against the default branch, following whatever merge strategy the history shows.
+- End commit messages with a `Co-Authored-By:` trailer naming the model running the session (e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`), never a fixed model. End PR bodies with the generated-with line.
