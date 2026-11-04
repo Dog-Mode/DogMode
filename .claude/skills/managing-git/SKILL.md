@@ -83,14 +83,21 @@ git config push.recurseSubmodules check      # per clone: refuses to push a pare
 
 ### Add a service (only on the user's approval: it creates a remote repo)
 
+Service first, parent second: the service's `AGENTS.md` must be on its `origin/main` before the parent commits the gitlink.
+
 ```bash
 gh repo create Dog-Mode/<service> --private --add-readme   # submodule add needs at least one commit
 git submodule add -b main ../<service>.git services/<service>
-git status --short                                         # expect exactly .gitmodules and services/<service>
-git add .gitmodules services/<service>
+git -C services/<service> switch -c feat/<slug> origin/main --no-track
+# write CLAUDE.md and AGENTS.md (below) in services/<service>, then commit, push and open the PR in the service repo
+# after that PR is merged:
+git submodule update --remote services/<service>           # checkout moves to the merged commit
+git -C services/<service> log --oneline -1                 # confirm AGENTS.md is in it
+git status --short                                         # expect exactly .gitmodules and services/<service>, plus AGENTS.md for the table row
+git add .gitmodules services/<service> AGENTS.md
 ```
 
-Then, in the service repo: a one-line `CLAUDE.md` with `@AGENTS.md`, and an `AGENTS.md` with these sections, filled in by the owner:
+The two files in the service repo are a one-line `CLAUDE.md` with `@AGENTS.md`, and an `AGENTS.md` with these sections, filled in by the owner:
 
 | Section | Content |
 |---|---|
