@@ -1,7 +1,7 @@
 ---
 name: managing-git
-description: Branch, stage, commit, and recover safely. Use when the user says "commit this", "make a branch", "undo my last commit", "unstage", "what changed", or asks to clean up history.
-argument-hint: "[branch | commit | undo | stash | status]"
+description: Branch, stage, commit, recover safely, and manage the one-submodule-per-microservice layout. Use when the user says "commit this", "make a branch", "undo my last commit", "unstage", "what changed", "new service", "add a submodule", "bump the service", or asks to clean up history.
+argument-hint: "[branch | commit | undo | stash | status | submodule]"
 allowed-tools: Bash, Read, Grep, Glob
 ---
 
@@ -63,6 +63,64 @@ make worktree-prune ARGS=--yes    # remove them (clean + merged only)
 - Body only when the *why* is not obvious from the diff.
 - End the message with a `Co-Authored-By:` trailer naming the model running the session, not a fixed one.
 - **Commit only when asked. Push only when asked.** Never both on an implied request.
+
+## Submodules (one per microservice)
+
+Rules: `managing-git.md`, "Submodules". Read the state first:
+
+```bash
+git submodule status       # sha per service; "-" = not initialized, "+" = checkout differs from the gitlink
+git submodule summary      # commits between each gitlink and its checkout
+```
+
+### Clone or fresh worktree
+
+```bash
+git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git
+git submodule update --init --recursive      # existing clone, or right after `git worktree add`
+git config push.recurseSubmodules check      # per clone: refuses to push a parent pointing at unpushed service commits
+```
+
+### Add a service (only on the user's approval: it creates a remote repo)
+
+```bash
+gh repo create Dog-Mode/<service> --private --add-readme   # submodule add needs at least one commit
+git submodule add -b main ../<service>.git services/<service>
+git status --short                                         # expect exactly .gitmodules and services/<service>
+git add .gitmodules services/<service>
+```
+
+Then, in the service repo: an `AGENTS.md` (responsibility, stack, commands, contracts exposed and consumed) and a one-line `CLAUDE.md` with `@AGENTS.md`. In the parent: add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule.
+
+### Change a service
+
+Inside the parent worktree `worktrees/<slug>`, after `git submodule update --init --recursive`:
+
+```bash
+git -C services/<service> fetch origin main
+git -C services/<service> switch -c feat/<slug> origin/main --no-track
+# edit, commit, push and open the PR in the service repo
+```
+
+### Bump the pointer (after the service PR is merged)
+
+```bash
+git submodule update --remote services/<service>   # checkout moves to the service's origin/main
+git -C services/<service> log --oneline -1         # confirm it is the merged commit
+git add services/<service>
+```
+
+Several services in one change: bump all of them, then make one commit.
+
+### Remove a service
+
+Destructive. Print these and let the user run them:
+
+```bash
+git submodule deinit -f services/<service>
+git rm services/<service>
+rm -rf .git/modules/services/<service>
+```
 
 ## Recovery cookbook — safe forms only
 
