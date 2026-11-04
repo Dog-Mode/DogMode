@@ -187,12 +187,18 @@ válvulas e rolamentos.
 
 Cada microserviço é um repositório próprio na org `Dog-Mode`, montado aqui como git submodule em
 `services/<servico>/` (kebab-case, mesmo nome do repo). Este repo raiz não tem código de serviço. Ele
-guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serviços. Stack, comandos e
-contratos de cada serviço ficam no `AGENTS.md` do próprio serviço.
+guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serviços.
 
-| Serviço | Responsabilidade | Repo |
-|---|---|---|
-| _nenhum ainda_ | | |
+**Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** A expectativa é um serviço
+por pessoa, mas a divisão ainda não está fechada. Os serviços não compartilham padrão de código. Cada um
+documenta o seu no próprio `AGENTS.md` (seções Owner, Responsibility, Stack, Commands, Conventions e
+Contracts), e essas convenções valem acima das regras de estilo do harness (`rules/coding-standards.md`).
+**O que é comum a todos são os contratos entre serviços.** Mudar um contrato exige acordo dos donos dos
+dois lados.
+
+| Serviço | Dono | Stack | Responsabilidade | Repo |
+|---|---|---|---|---|
+| _nenhum ainda_ | | | | |
 
 Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
 `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço

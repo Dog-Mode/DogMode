@@ -8,6 +8,8 @@ argument-hint: "[path | --fix]  (default: the staged + unstaged diff)"
 
 Applies `.claude/rules/coding-standards.md`. **Do not restate the rule** — read it, then check against it.
 
+For files under `services/<service>/`, the yardstick is that service's `AGENTS.md` "Conventions" section, not the Python defaults. Audit each service in a diff against its own conventions, and report per service.
+
 Not the same as the built-in `/simplify`: that one chases reuse and efficiency and edits code. This one checks conformance to *this repo's written conventions* and **reports before touching anything**.
 
 **Check for a linter/formatter config first** (`ruff.toml`, `[tool.ruff]`, `.pre-commit-config.yaml`, `eslint.config.*`, `biome.json`). If the repo has one, run it first and use this skill for what it cannot check — error shapes, async discipline, docstrings, why-not-what comments. If the repo has none, this skill is the substitute. Either way, **never propose installing a linter, formatter, or type checker** — that decision belongs to the maintainer.

@@ -1,9 +1,21 @@
 ---
 name: coding-standards
-description: Python style for this codebase — typing, docstrings, imports, logging, error shapes, async discipline.
+description: Which conventions win per microservice, plus the Python defaults for a service that does not define its own.
 ---
 
 # Coding standards
+
+## Each service owns its conventions
+
+Each microservice has one owner, who picks its language, stack and style. Services do not share conventions.
+
+- **Before editing anything under `services/<service>/`, read `services/<service>/AGENTS.md`.** Its "Conventions" section wins over everything below and over `backend.md`/`frontend.md`.
+- **Never carry one service's conventions into another**, even when they share a language. Read the neighbouring code of *that* service.
+- If the service's `AGENTS.md` is silent on a point, follow its existing code. If there is no code either, ask the owner instead of importing a default. The Python defaults below apply only to a Python service that defines none of its own.
+- **Changing a service's conventions is the owner's call.** Propose it; never rewrite that service's `AGENTS.md` conventions unasked.
+- What is **not** optional in any service: the harness process rules (`pipeline.md`, `managing-git.md`), the secrets and env rules in `general.md`, logging every caught error, never leaking stack traces to a client, and comments that explain *why*.
+
+## Python defaults
 
 - Annotate every signature, including `-> None`. **Modern builtins and unions only**: `dict[str, Any]`, `list[str]`, `str | None`. Never `typing.Dict`, `List`, or `Optional`. Do not add `from __future__ import annotations` unless the codebase already uses it or the floor version requires it.
 - Where a codebase **mixes legacy typing constructs with modern ones**, prefer modern in new code and **convert only files you are already editing for another reason** — say so in the PR body. Never mass-migrate as a drive-by; it buries the real change in churn.
