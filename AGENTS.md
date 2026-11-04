@@ -192,7 +192,10 @@ guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serv
 **Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** A expectativa é um serviço
 por pessoa, mas a divisão ainda não está fechada. Os serviços não compartilham padrão de código. Cada um
 documenta o seu no próprio `AGENTS.md` (seções Owner, Responsibility, Stack, Commands, Conventions e
-Contracts), e essas convenções valem acima das regras de estilo do harness (`rules/coding-standards.md`).
+Contracts), e essas convenções valem acima das regras de estilo e de stack do harness
+(`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o checklist do `pr-review` e a skill
+`coding-standards`), mas nunca acima das invariantes que `rules/coding-standards.md` lista como não
+opcionais.
 **O que é comum a todos são os contratos entre serviços.** Mudar um contrato exige acordo dos donos dos
 dois lados.
 
