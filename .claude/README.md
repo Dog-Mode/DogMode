@@ -49,7 +49,7 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 |---|---|---|
 | `general.md` | always | Toolchain and package-manager discovery, dependency hygiene, env vars, secrets, which docs to distrust |
 | `pipeline.md` | always | The three tracks (bug / feature / open problem), their gates, and the cross-track invariants |
-| `coding-standards.md` | always | Typing, docstrings, imports, lazy logging, the two error shapes, async discipline |
+| `coding-standards.md` | always | Per-service conventions win (each service has its own owner and stack); Python defaults otherwise |
 | `managing-git.md` | always | Branching, commit messages **matched to the repo's own history**, never-commit categories, one submodule per microservice |
 | `backend.md` | on demand | Agent-graph invariants, route auth and ownership, hot vs durable stores, evals |
 | `frontend.md` | on demand | TypeScript strictness, services layer, session handling, the streaming-client contract |

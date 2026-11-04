@@ -90,7 +90,18 @@ git status --short                                         # expect exactly .git
 git add .gitmodules services/<service>
 ```
 
-Then, in the service repo: an `AGENTS.md` (responsibility, stack, commands, contracts exposed and consumed) and a one-line `CLAUDE.md` with `@AGENTS.md`. In the parent: add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule.
+Then, in the service repo: a one-line `CLAUDE.md` with `@AGENTS.md`, and an `AGENTS.md` with these sections, filled in by the owner:
+
+| Section | Content |
+|---|---|
+| Owner | Who decides the stack and conventions |
+| Responsibility | What the service does and what it does not do |
+| Stack | Language and version, framework, package manager |
+| Commands | Install, run, test, lint, each as the exact command |
+| Conventions | Style, naming, logging, error handling, tests: whatever the owner picked |
+| Contracts | APIs and events it exposes and consumes, with a link to each spec |
+
+A section the owner has not decided yet says `TBD` rather than being left out. In the parent, add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule.
 
 ### Change a service
 
