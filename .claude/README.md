@@ -75,8 +75,9 @@ The harness is designed to work unmodified, but three things are worth a pass on
 
 - **`settings.json`** — the allow list covers common read-only and test commands across several
   ecosystems. Trim it to your stack, and add your task-runner targets.
-- **`coding-standards.md`** — it encodes Python-and-TypeScript conventions. If your project's
-  language or house style differs, this is the one rule to rewrite rather than adapt.
+- **`coding-standards.md`** — it sets which conventions win per microservice, plus Python
+  defaults for a service that defines none. Do not rewrite it to one house style: each service's
+  style belongs in that service's own `AGENTS.md` "Conventions" section, set by its owner.
 - **Worktrees** — every change (any track, trivial or not) is built in `worktrees/<slug>` from `origin/<default>`. Add
   `/worktrees/` to `.gitignore` and a prune entry point (this repo: `scripts/prune_worktrees.sh`
   behind `make worktree-prune`). Adjust the branch prefix to the repo's own convention.
