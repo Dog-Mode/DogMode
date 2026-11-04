@@ -192,7 +192,10 @@ guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serv
 **Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** A expectativa é um serviço
 por pessoa, mas a divisão ainda não está fechada. Os serviços não compartilham padrão de código. Cada um
 documenta o seu no próprio `AGENTS.md` (seções Owner, Responsibility, Stack, Commands, Conventions e
-Contracts), e essas convenções valem acima das regras de estilo do harness (`rules/coding-standards.md`).
+Contracts), e essas convenções valem acima das regras de estilo e de stack do harness
+(`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o checklist do `pr-review` e a skill
+`coding-standards`), mas nunca acima das invariantes que `rules/coding-standards.md` lista como não
+opcionais.
 **O que é comum a todos são os contratos entre serviços.** Mudar um contrato exige acordo dos donos dos
 dois lados.
 
@@ -202,7 +205,8 @@ dois lados.
 
 Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
 `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
-novo entra nesta tabela no mesmo commit que adiciona o submodule.
+novo entra nesta tabela no mesmo commit que adiciona o submodule. A fonte de verdade de dono e stack é o
+`AGENTS.md` do serviço; esta tabela é só um índice e é atualizada no commit do pai que sobe o ponteiro.
 
 ## Regras de trabalho
 

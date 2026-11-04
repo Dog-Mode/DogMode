@@ -1,7 +1,7 @@
 ---
 name: backend
 description: Backend conventions for an LLM application — agent graph, API routes, hot vs durable stores, evals. Read before editing application source or tests.
-paths: ["backend/**", "src/**", "app/**", "api/**", "agent*/**", "tests/**"]
+paths: ["backend/**", "src/**", "app/**", "api/**", "agent*/**", "tests/**", "services/*/backend/**", "services/*/src/**", "services/*/app/**", "services/*/api/**", "services/*/agent*/**", "services/*/tests/**"]
 ---
 
 # Backend

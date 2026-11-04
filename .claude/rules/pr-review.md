@@ -13,17 +13,29 @@ Start from the built-in `/code-review` for correctness bugs; this rule adds the 
 
 Correctness → security → cost and latency → persistence and migration → style last.
 
+## Review each service against its own conventions
+
+For a diff under `services/<service>/`, read that service's `AGENTS.md` first. Its "Conventions" section decides style findings, following the precedence in `coding-standards.md`. A hit that the service's conventions allow is not a finding. Report per service.
+
 ## Hard-fail findings
 
-- An f-string or `.format()` inside a `logger.*` call.
-- A sync SDK call or other blocking I/O inside a coroutine without a thread offload.
-- A bare `except` with no log.
+Apply in every service, whatever its conventions:
+
+- A caught error with no log (bare `except`, empty `catch`, swallowed rejection).
+- Blocking I/O inside an async handler or coroutine without a thread offload or the stack's equivalent.
 - An exception message or stack leaked into an HTTP error response body.
 - A new route without the auth dependency, or a resource-scoped route without the ownership check **before** the store access.
 - The health endpoint gaining a dependency.
 - A hardcoded model id, region, endpoint URL, or cloud resource identifier.
 - A new env var missing from the settings module or the example env file.
 - A secret, account id, or real network/subnet identifier in the diff.
+
+## Default-convention findings
+
+Should fix, and only where the service's conventions do not override them (see `coding-standards.md`):
+
+- An f-string or `.format()` inside a `logger.*` call (Python defaults).
+- Legacy `typing` constructs (`Dict`, `List`, `Optional`) in new Python code.
 
 ## Contract findings
 

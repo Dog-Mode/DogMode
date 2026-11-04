@@ -1,7 +1,7 @@
 ---
 name: frontend
 description: Web frontend standards (React / TypeScript), the streaming client contract, and auth/session handling. Read before editing UI code or the API contract doc.
-paths: ["frontend/**", "web/**", "ui/**", "client/**", "src/**/*.ts", "src/**/*.tsx", "docs/*api*.md"]
+paths: ["frontend/**", "web/**", "ui/**", "client/**", "src/**/*.ts", "src/**/*.tsx", "docs/*api*.md", "services/*/frontend/**", "services/*/web/**", "services/*/ui/**", "services/*/client/**", "services/*/src/**/*.ts", "services/*/src/**/*.tsx", "services/*/docs/*api*.md"]
 ---
 
 # Frontend
