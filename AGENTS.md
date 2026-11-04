@@ -183,8 +183,20 @@ fatores, fábricas e saldos · quais dos 15 reais têm catálogo público · dup
 gabarito · diferencial a defender no pitch. A aposta inicial são as famílias de alto risco: fixadores,
 válvulas e rolamentos.
 
-Não há código nem stack escolhida. Ao criar o projeto, registre aqui a stack, o layout e os comandos de
-teste.
+## Arquitetura: microserviços em submodules
+
+Cada microserviço é um repositório próprio na org `Dog-Mode`, montado aqui como git submodule em
+`services/<servico>/` (kebab-case, mesmo nome do repo). Este repo raiz não tem código de serviço. Ele
+guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serviços. Stack, comandos e
+contratos de cada serviço ficam no `AGENTS.md` do próprio serviço.
+
+| Serviço | Responsabilidade | Repo |
+|---|---|---|
+| _nenhum ainda_ | | |
+
+Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
+`rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
+novo entra nesta tabela no mesmo commit que adiciona o submodule.
 
 ## Regras de trabalho
 

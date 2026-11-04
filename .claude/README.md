@@ -50,7 +50,7 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 | `general.md` | always | Toolchain and package-manager discovery, dependency hygiene, env vars, secrets, which docs to distrust |
 | `pipeline.md` | always | The three tracks (bug / feature / open problem), their gates, and the cross-track invariants |
 | `coding-standards.md` | always | Typing, docstrings, imports, lazy logging, the two error shapes, async discipline |
-| `managing-git.md` | always | Branching, commit messages **matched to the repo's own history**, never-commit categories |
+| `managing-git.md` | always | Branching, commit messages **matched to the repo's own history**, never-commit categories, one submodule per microservice |
 | `backend.md` | on demand | Agent-graph invariants, route auth and ownership, hot vs durable stores, evals |
 | `frontend.md` | on demand | TypeScript strictness, services layer, session handling, the streaming-client contract |
 | `implementation.md` | on demand | Spec format, vertical slices, the docs touch list, definition of done |
@@ -63,7 +63,7 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 | `implementation` | Building a feature end to end in its own worktree cut from the remote's main — the executable form of Pipeline Track B |
 | `grilling` | Adversarially attacking a plan, spec, or diff before committing to it |
 | `pr-review` | Orchestrating a review: delegate correctness to the built-ins, then apply the repo layer |
-| `managing-git` | Branch, stage, commit, and recover safely |
+| `managing-git` | Branch, stage, commit, recover safely, and add, change, bump or remove service submodules |
 | `github-cli` | PRs, issues, workflow runs, and secrets via `gh` — read first, mutate only on approval |
 | `coding-standards` | Auditing a diff against the written conventions (the substitute when no linter exists) |
 | `drawio-diagram` | Hand-authoring an editable `.drawio` as uncompressed mxGraph XML |

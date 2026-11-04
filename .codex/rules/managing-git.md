@@ -21,3 +21,15 @@ description: Branching, commit message, and PR conventions — read the repo's o
 - **After every rebase, push — always, whatever the rebase was** (onto `origin/main`, interactive, `--continue`, `--autosquash`, or conflict resolution) and whether or not the branch was pushed before. A rebased branch left local-only silently diverges from the remote and the PR. Push with `git push --force-with-lease` (plain `--force` is forbidden), or `git push -u origin <branch>` if the branch has no upstream. If the push is rejected or fails, report it; never leave the rebase "done" with the push skipped. A rebase you abort (`--abort`) rewrote nothing and needs no push.
 - Open PRs against the default branch, following whatever merge strategy the history shows.
 - End commit messages with a `Co-Authored-By:` trailer naming the model running the session (e.g. `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`), never a fixed model. End PR bodies with the generated-with line.
+
+## Submodules — one per microservice
+
+The parent repo holds no service code: each microservice is its own repo, mounted here as a git submodule. Commands live in the `managing-git` skill, "Submodules".
+
+- **One service = one repo = one submodule** at `services/<service>/`. `<service>` is kebab-case and equals the repo name under the `Dog-Mode` org. Add it with a **relative URL** (`../<service>.git`) and `-b main`, so `.gitmodules` works over HTTPS and SSH alike.
+- **Service first, parent second.** Commit, push and merge inside the service repo, then bump the gitlink in the parent. The parent only ever points at a commit already on the service's `origin/main`, never at an unpushed or unmerged one.
+- **Never commit in a submodule's detached HEAD.** Before the first edit, cut `feat/<slug>` from the service's `origin/main`, using the same `<slug>` as the parent worktree.
+- `git worktree add` does not populate submodules: run `git submodule update --init --recursive` in every new worktree.
+- Stage a bump as `git add services/<service>` (the gitlink), never as files inside it. A new submodule's `.gitmodules` entry and gitlink go in the same commit.
+- A change spanning several services lands as **one** parent commit bumping every affected pointer; that commit is the integration point.
+- **Stop and ask** before creating a service repo (`gh repo create`) or removing a submodule. For removal, print the commands and let the user run them.
