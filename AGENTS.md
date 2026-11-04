@@ -198,7 +198,7 @@ dois lados.
 
 | Serviço | Dono | Stack | Responsabilidade | Repo |
 |---|---|---|---|---|
-| _nenhum ainda_ | | | | |
+| `etl-materiais` | Miqueias Ayron | Python 3.11 · uv · pandas + openpyxl · SQLite | ETL da base, PDM e pedidos para SQLite: normalização com log, classe PDM proposta, flags de defeito | [Dog-Mode/etl-materiais](https://github.com/Dog-Mode/etl-materiais) |
 
 Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
 `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
