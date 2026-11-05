@@ -190,24 +190,63 @@ Cada microserviço é um repositório próprio na org `Dog-Mode`, montado aqui c
 raiz não tem código de microserviço. Ele guarda o harness, este briefing, o `.gitmodules`, os ponteiros
 para os serviços e as ferramentas compartilhadas.
 
-**Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** A expectativa é um serviço
-por pessoa, mas a divisão ainda não está fechada. Os serviços não compartilham padrão de código. Cada um
-documenta o seu no próprio `AGENTS.md` (seções Owner, Responsibility, Stack, Commands, Conventions e
-Contracts), e essas convenções valem acima das regras de estilo e de stack do harness
-(`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o checklist do `pr-review` e a skill
-`coding-standards`), mas nunca acima das invariantes que `rules/coding-standards.md` lista como não
-opcionais.
+**Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** Os serviços não
+compartilham padrão de código. Cada um documenta o seu no próprio `AGENTS.md` (seções Owner,
+Responsibility, Stack, Commands, Conventions, Contracts e Data). Essas convenções valem acima das regras
+de estilo e de stack do harness (`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o
+checklist do `pr-review` e a skill `coding-standards`). Nunca valem acima das invariantes que
+`rules/coding-standards.md` lista como não opcionais.
 **O que é comum a todos são os contratos entre serviços.** Mudar um contrato exige acordo dos donos dos
 dois lados.
 
-| Serviço | Dono | Stack | Responsabilidade | Repo |
-|---|---|---|---|---|
-| _nenhum ainda_ | | | | |
+Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras de git
+estão em `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo
+serviço novo entra na tabela de serviços no mesmo commit que adiciona o submodule. A fonte de verdade de
+dono e stack é o `AGENTS.md` do serviço; a tabela é só um índice e é atualizada no commit do pai que sobe
+o ponteiro.
 
-Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
-`rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
-novo entra nesta tabela no mesmo commit que adiciona o submodule. A fonte de verdade de dono e stack é o
-`AGENTS.md` do serviço; esta tabela é só um índice e é atualizada no commit do pai que sobe o ponteiro.
+### Proposta de divisão em serviços (em discussão)
+
+> **Sugestão para o time discutir, não decisão.** Tudo nesta seção é proposta: a divisão em serviços, o
+> fluxo, o Docker Compose e as regras de `rules/architecture.md`. Nada disso foi criado ainda: nenhum repo
+> de serviço, nenhum `compose.yaml`, nenhum schema em `contracts/`. Não crie repos nem estrutura com base
+> nesta proposta sem o time confirmar. Quando o time decidir, esta seção é reescrita com o que foi fechado
+> e este aviso sai.
+
+A proposta divide os serviços por **contexto de negócio**: cada um é dono de uma capacidade inteira, com
+as regras e os dados dela, e nunca por etapa do fluxo nem por tecnologia. Não há "serviço de IA": o LLM é
+detalhe de implementação do contexto que precisa dele. As regras propostas entre serviços (banco por
+serviço, contratos, comunicação, Compose) estão em `rules/architecture.md`, e nelas o repo raiz também
+guarda os schemas que cruzam serviços (`contracts/`) e o `compose.yaml` que sobe o sistema inteiro.
+
+Somos 4 pessoas. A sugestão é ter 3 serviços de domínio e o cliente web, um por pessoa. Donos e stacks
+ainda a definir.
+
+| Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
+|---|---|---|---|---|---|
+| `catalogo` | a definir | a definir | Dado mestre: materiais com atributos, estado e evidência, situação (ativo, bloqueado, "usar X"), histórico e propostas de alteração com aprovação. Também é dono do PDM (famílias, atributos decisivos, valores aceitos, unidades, NCM por família), da normalização (implementação única, exposta por API) e do enriquecimento por fontes | Materiais, histórico, propostas, PDM, fontes e evidências | a criar |
+| `identificacao` | a definir | a definir | Núcleo da decisão: candidatos, comparação atributo a atributo e recomendação REUTILIZAR, PROPOR NOVO ou ESCLARECER. Em lote, propõe grupos de duplicidade (saneamento) | Índice de busca próprio, carregado pela API do `catalogo` e mantido pelos eventos dele | a criar |
+| `solicitacoes` | a definir | a definir | O pedido: texto original, interpretação (LLM), perguntas e respostas ("não sei") e decisão da analista. Orquestra o fluxo | Pedidos, perguntas, decisões | a criar |
+| `web` | a definir | a definir | Cliente, não serviço de domínio: telas do Rafael, da Camila e da Fernanda. Fala só com o gateway | Nenhum | a criar |
+
+Fluxo de um pedido:
+1. O `web` manda o texto livre, pelo gateway, para `solicitacoes`.
+2. `solicitacoes` interpreta o texto e normaliza cada valor pela API do `catalogo`.
+3. `solicitacoes` pede a análise à `identificacao` (`POST /analises`): candidatos, comparação, lacunas e
+   recomendação. Uma lacuna que uma fonte resolve vai ao enriquecimento do `catalogo`, que devolve um
+   valor **proposto**, com evidência.
+4. ESCLARECER gera uma pergunta ao solicitante, e a resposta volta ao passo 2.
+5. A analista decide. PROPOR NOVO vira proposta no `catalogo`. Aprovada, o catálogo cria o material e
+   publica `material.criado`, e a `identificacao` atualiza o índice.
+
+Saneamento: a `identificacao` roda em lote e abre propostas de consolidação no `catalogo`. Só uma pessoa
+aprova, e a proposta aprovada sai como exportação para o ERP, sem executar nada lá.
+
+#### Rodar o sistema
+
+`docker compose up --build` no raiz sobe os serviços (build a partir de `services/<servico>/`), o broker
+de eventos e o gateway. O `compose.yaml` é criado junto com o primeiro serviço. Cada serviço também sobe
+sozinho, configurado só por variáveis de ambiente.
 
 ### Ferramentas compartilhadas
 
@@ -217,12 +256,13 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Normaliza a base, o PDM e os pedidos e carrega tudo num SQLite (`data/processed/materiais.sqlite`), com log de cada transformação, classe PDM proposta e flags de defeito. O schema do SQLite é contrato de todos os serviços. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. Na proposta em discussão, vira **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele (mapa em `etl/AGENTS.md`), e nenhum serviço lê o SQLite em runtime. |
 
 ## Regras de trabalho
 
 O harness vive em `.claude/` (Claude Code) e em `.codex/` (Codex), e os dois são idênticos. Ponto de
 entrada de toda tarefa não trivial: `rules/pipeline.md`. Sempre valem `rules/general.md`,
-`rules/coding-standards.md` e `rules/managing-git.md`. Sob demanda: `rules/backend.md` (código e testes),
-`rules/frontend.md` (UI), `rules/implementation.md` (feature nova) e `rules/pr-review.md` (review). As
-skills estão em `skills/`.
+`rules/coding-standards.md` e `rules/managing-git.md`. A `rules/architecture.md` também fica sempre
+carregada, mas é proposta em discussão (ver o aviso no topo dela). Sob demanda: `rules/backend.md`
+(código e testes), `rules/frontend.md` (UI), `rules/implementation.md` (feature nova) e
+`rules/pr-review.md` (review). As skills estão em `skills/`.

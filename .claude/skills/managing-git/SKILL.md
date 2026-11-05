@@ -107,8 +107,11 @@ The two files in the service repo are a one-line `CLAUDE.md` with `@AGENTS.md`, 
 | Commands | Install, run, test, lint, each as the exact command |
 | Conventions | Style, naming, logging, error handling, tests: whatever the owner picked |
 | Contracts | APIs and events it exposes and consumes, with a link to each spec |
+| Data | The stores it owns |
 
 A section the owner has not decided yet says `TBD` rather than being left out. In the parent, add the service's row to the services table in the root `AGENTS.md`, in the same commit as the submodule. The service's own `AGENTS.md` is authoritative; the root row is an index, so a change to the service's Owner or Stack updates the root row in the parent commit that bumps the pointer.
+
+If the team adopts the architecture proposal (`architecture.md`, still under discussion), the service repo also ships a `Dockerfile`, a dependency-free `GET /health`, its OpenAPI file and an example env file, and the same parent commit also adds the service and its gateway route to the root `compose.yaml`.
 
 ### Change a service
 

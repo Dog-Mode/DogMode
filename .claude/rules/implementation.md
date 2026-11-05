@@ -43,6 +43,8 @@ Docs go stale fast. Update the rows the change affects, without asking for confi
 | the settings module | a new env var (with a default) |
 | the task runner (`Makefile`, `justfile`, `package.json` scripts) | a new entry point |
 | the deploy workflow's env injection | the running container needs a new env var |
+| the root `compose.yaml` | a new service, port, volume, or env var a container needs |
+| `contracts/` in the root | a type that crosses services changes |
 | the infrastructure directory | a new cloud resource or permission |
 | the roadmap / gap doc | you closed a roadmap item — strike it through with `~~…~~ ✓ DONE` |
 | tracked-issue files or the issue tracker | you fixed a tracked item — tick, close, or delete it |

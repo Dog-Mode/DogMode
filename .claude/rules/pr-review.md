@@ -30,6 +30,14 @@ Apply in every service, whatever its conventions:
 - A new env var missing from the settings module or the example env file.
 - A secret, account id, or real network/subnet identifier in the diff.
 
+## Architecture findings
+
+From `architecture.md`. While it is a proposal under discussion, report these as **Should fix**; once the team confirms it, they become hard-fail:
+
+- A service reading or writing another service's store, or reading the `etl/` SQLite at runtime.
+- A breaking change to a published contract (field removed, renamed or repurposed) without a new version.
+- An outbound call to another service without a timeout.
+
 ## Default-convention findings
 
 Should fix, and only where the service's conventions do not override them (see `coding-standards.md`):
