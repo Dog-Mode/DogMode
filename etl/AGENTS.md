@@ -5,8 +5,13 @@ problem briefing live in the root `AGENTS.md`; this file covers only `etl/`.
 
 ## Ownership
 
-Shared: anyone on the team can change it through a PR. The SQLite schema below is a contract every
-service reads, so a schema change needs agreement from the services that consume it.
+Shared: anyone on the team can change it through a PR. A schema change needs agreement from whoever
+consumes the affected tables.
+
+**Proposal under team discussion** (root `AGENTS.md`, `rules/architecture.md`): the SQLite becomes a
+seed rather than a shared database. Each service imports only the tables it owns into its own store, none
+reads the file at runtime, and normalization moves to `catalogo`'s API as its single implementation, with
+`normalize.py` as the reference until then.
 
 ## Responsibility
 
@@ -44,15 +49,18 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 ## Contract exposed (SQLite)
 
-| Table | Content |
-|---|---|
-| `etl_execucao` | run id, timestamps, SHA-256 per input file |
-| `raw_material`, `raw_pedido` | source rows verbatim + source location |
-| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly |
-| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` |
-| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) |
-| `transformacao` | every normalization: original, normalized, rule |
-| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` |
+| Table | Content | Imported by (proposal) |
+|---|---|---|
+| `etl_execucao` | run id, timestamps, SHA-256 per input file | `catalogo` and `solicitacoes`, as provenance of their import |
+| `raw_material` | material source rows verbatim + source location | `catalogo` |
+| `raw_pedido` | request source rows verbatim + source location | `solicitacoes` |
+| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `catalogo` |
+| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `catalogo` |
+| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `solicitacoes` |
+| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | rows with `entidade = MATERIAL` → `catalogo`; `PEDIDO` → `solicitacoes` |
+| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | same split by `entidade` |
+
+In the proposal, `identificacao` imports nothing from here: it builds its index from `catalogo`'s API.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,
 `UNIDADE_AUSENTE`, `UNIDADE_EMBALAGEM_SEM_FATOR`, `UNIDADE_FORA_PDM`, `UNIDADE_DIVERGENTE_CLASSE`,

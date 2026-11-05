@@ -24,9 +24,10 @@ contracts.
 ```markdown
 ## Working agreements
 
-The four rules below are always in context:
+The five rules below are always in context:
 
 @.claude/rules/general.md
+@.claude/rules/architecture.md
 @.claude/rules/pipeline.md
 @.claude/rules/coding-standards.md
 @.claude/rules/managing-git.md
@@ -49,6 +50,7 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 | Rule | Loaded | What it governs |
 |---|---|---|
 | `general.md` | always | Toolchain and package-manager discovery, dependency hygiene, env vars, secrets, which docs to distrust |
+| `architecture.md` | always | **Proposal under team discussion.** Split by business capability, database per service, contracts, communication, Docker Compose |
 | `pipeline.md` | always | The three tracks (bug / feature / open problem), their gates, and the cross-track invariants |
 | `coding-standards.md` | always | Per-service conventions win (each service has its own owner and stack); Python defaults otherwise |
 | `managing-git.md` | always | Branching, commit messages **matched to the repo's own history**, never-commit categories, one submodule per microservice |
