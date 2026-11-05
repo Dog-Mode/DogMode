@@ -185,17 +185,23 @@ válvulas e rolamentos.
 
 ## Arquitetura: microserviços em submodules
 
+Os serviços são divididos por **contexto de negócio**: cada um é dono de uma capacidade inteira, com as
+regras e os dados dela. Nunca por etapa do fluxo nem por tecnologia, e não há "serviço de IA": o LLM é
+detalhe de implementação do contexto que precisa dele. As regras entre serviços (banco por serviço,
+contratos, comunicação, Compose) estão em `rules/architecture.md`.
+
 Cada microserviço é um repositório próprio na org `Dog-Mode`, montado aqui como git submodule em
 `services/<servico>/` (kebab-case, mesmo nome do repo). **Submodule é só para microserviço.** Este repo
 raiz não tem código de microserviço. Ele guarda o harness, este briefing, o `.gitmodules`, os ponteiros
-para os serviços e as ferramentas compartilhadas.
+para os serviços, as ferramentas compartilhadas, os schemas que cruzam serviços (`contracts/`) e o
+`compose.yaml` que sobe o sistema inteiro.
 
 **Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** Os serviços não
 compartilham padrão de código. Cada um documenta o seu no próprio `AGENTS.md` (seções Owner,
 Responsibility, Stack, Commands, Conventions, Contracts e Data). Essas convenções valem acima das regras
 de estilo e de stack do harness (`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o
 checklist do `pr-review` e a skill `coding-standards`). Nunca valem acima das invariantes que
-`rules/coding-standards.md` lista como não opcionais.
+`rules/coding-standards.md` lista como não opcionais nem das regras de `rules/architecture.md`.
 **O que é comum a todos são os contratos entre serviços.** Mudar um contrato exige acordo dos donos dos
 dois lados.
 
@@ -205,19 +211,19 @@ serviço novo entra na tabela de serviços no mesmo commit que adiciona o submod
 dono e stack é o `AGENTS.md` do serviço; a tabela é só um índice e é atualizada no commit do pai que sobe
 o ponteiro.
 
-### Proposta de divisão em serviços (em discussão)
+### Rodar o sistema
 
-> **Sugestão para o time discutir, não decisão.** Tudo nesta seção é proposta: a divisão em serviços, o
-> fluxo, o Docker Compose e as regras de `rules/architecture.md`. Nada disso foi criado ainda: nenhum repo
-> de serviço, nenhum `compose.yaml`, nenhum schema em `contracts/`. Não crie repos nem estrutura com base
-> nesta proposta sem o time confirmar. Quando o time decidir, esta seção é reescrita com o que foi fechado
-> e este aviso sai.
+`docker compose up --build` no raiz sobe os serviços (build a partir de `services/<servico>/`), o broker
+de eventos e o gateway. O `compose.yaml` é criado junto com o primeiro serviço. Cada serviço também sobe
+sozinho, configurado só por variáveis de ambiente.
 
-A proposta divide os serviços por **contexto de negócio**: cada um é dono de uma capacidade inteira, com
-as regras e os dados dela, e nunca por etapa do fluxo nem por tecnologia. Não há "serviço de IA": o LLM é
-detalhe de implementação do contexto que precisa dele. As regras propostas entre serviços (banco por
-serviço, contratos, comunicação, Compose) estão em `rules/architecture.md`, e nelas o repo raiz também
-guarda os schemas que cruzam serviços (`contracts/`) e o `compose.yaml` que sobe o sistema inteiro.
+### Divisão em serviços (proposta em discussão)
+
+> **A divisão abaixo é uma sugestão para o time discutir, não uma decisão.** Em discussão estão quais
+> serviços existem, o que cada um faz e de quais dados é dono. A arquitetura em microserviços e as regras
+> de `rules/architecture.md` já estão decididas. Não crie os repos destes serviços antes de o time
+> confirmar a divisão. Quando o time decidir, esta seção é reescrita com o que foi fechado e este aviso
+> sai.
 
 Somos 4 pessoas. A sugestão é ter 3 serviços de domínio e o cliente web, um por pessoa. Donos e stacks
 ainda a definir.
@@ -242,12 +248,6 @@ Fluxo de um pedido:
 Saneamento: a `identificacao` roda em lote e abre propostas de consolidação no `catalogo`. Só uma pessoa
 aprova, e a proposta aprovada sai como exportação para o ERP, sem executar nada lá.
 
-#### Rodar o sistema
-
-`docker compose up --build` no raiz sobe os serviços (build a partir de `services/<servico>/`), o broker
-de eventos e o gateway. O `compose.yaml` é criado junto com o primeiro serviço. Cada serviço também sobe
-sozinho, configurado só por variáveis de ambiente.
-
 ### Ferramentas compartilhadas
 
 Código que não é microserviço e que todo o time usa fica direto neste repo, numa pasta própria, sem
@@ -256,13 +256,12 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. Na proposta em discussão, vira **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele (mapa em `etl/AGENTS.md`), e nenhum serviço lê o SQLite em runtime. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele, e nenhum serviço lê o SQLite em runtime. O mapa de qual serviço importa cada tabela, em `etl/AGENTS.md`, segue a divisão proposta. |
 
 ## Regras de trabalho
 
 O harness vive em `.claude/` (Claude Code) e em `.codex/` (Codex), e os dois são idênticos. Ponto de
 entrada de toda tarefa não trivial: `rules/pipeline.md`. Sempre valem `rules/general.md`,
-`rules/coding-standards.md` e `rules/managing-git.md`. A `rules/architecture.md` também fica sempre
-carregada, mas é proposta em discussão (ver o aviso no topo dela). Sob demanda: `rules/backend.md`
-(código e testes), `rules/frontend.md` (UI), `rules/implementation.md` (feature nova) e
-`rules/pr-review.md` (review). As skills estão em `skills/`.
+`rules/architecture.md`, `rules/coding-standards.md` e `rules/managing-git.md`. Sob demanda:
+`rules/backend.md` (código e testes), `rules/frontend.md` (UI), `rules/implementation.md` (feature nova)
+e `rules/pr-review.md` (review). As skills estão em `skills/`.

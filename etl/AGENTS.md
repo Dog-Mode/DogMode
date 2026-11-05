@@ -5,13 +5,14 @@ problem briefing live in the root `AGENTS.md`; this file covers only `etl/`.
 
 ## Ownership
 
-Shared: anyone on the team can change it through a PR. A schema change needs agreement from whoever
-consumes the affected tables.
+Shared: anyone on the team can change it through a PR. The SQLite is a seed, not a shared database
+(`rules/architecture.md`): each service imports only the tables it owns into its own store, and none reads
+the file at runtime. A schema change needs agreement from the owners of the services that import the
+affected tables.
 
-**Proposal under team discussion** (root `AGENTS.md`, `rules/architecture.md`): the SQLite becomes a
-seed rather than a shared database. Each service imports only the tables it owns into its own store, none
-reads the file at runtime, and normalization moves to `catalogo`'s API as its single implementation, with
-`normalize.py` as the reference until then.
+Which service imports which table follows the service split, which is still a proposal under team
+discussion (root `AGENTS.md`). In that proposal, normalization moves to `catalogo`'s API as its single
+implementation, with `normalize.py` as the reference until then.
 
 ## Responsibility
 
@@ -49,7 +50,7 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 ## Contract exposed (SQLite)
 
-| Table | Content | Imported by (proposal) |
+| Table | Content | Imported by (proposed split) |
 |---|---|---|
 | `etl_execucao` | run id, timestamps, SHA-256 per input file | `catalogo` and `solicitacoes`, as provenance of their import |
 | `raw_material` | material source rows verbatim + source location | `catalogo` |
@@ -60,7 +61,7 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 | `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | rows with `entidade = MATERIAL` → `catalogo`; `PEDIDO` → `solicitacoes` |
 | `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | same split by `entidade` |
 
-In the proposal, `identificacao` imports nothing from here: it builds its index from `catalogo`'s API.
+In the proposed split, `identificacao` imports nothing from here: it builds its index from `catalogo`'s API.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,
 `UNIDADE_AUSENTE`, `UNIDADE_EMBALAGEM_SEM_FATOR`, `UNIDADE_FORA_PDM`, `UNIDADE_DIVERGENTE_CLASSE`,
