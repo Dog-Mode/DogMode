@@ -7,7 +7,7 @@ description: Baseline working agreements — toolchain discovery, dependency hyg
 
 ## Discover the toolchain, do not assume it
 
-Every service has its own toolchain. For work on a service, run all discovery below **inside `services/<service>/`**, and never reuse another service's answer. For parent-repo work (the harness, docs, submodule bumps, worktree pruning), run it at the repo root, where the parent's own entry points live.
+Every service has its own toolchain. For work on a service, run all discovery below **inside `services/<service>/`**, and never reuse another service's answer. The same goes for a shared tool's own folder (e.g. `etl/`). For parent-repo work (the harness, docs, submodule bumps, worktree pruning), run it at the repo root, where the parent's own entry points live.
 
 - **Runtime version** comes from the repo, not from habit: `.python-version`, `.nvmrc`, `.tool-versions`, `requires-python` in `pyproject.toml`, or `engines` in `package.json`. If the declared floor is lower than the pinned version, do not write syntax that breaks on the floor.
 - **Package manager** comes from the lockfile: `uv.lock` → uv · `poetry.lock` → poetry · `pdm.lock` → pdm · `Pipfile.lock` → pipenv · bare `requirements.txt` → pip · `package-lock.json` → npm · `pnpm-lock.yaml` → pnpm · `yarn.lock` → yarn · `bun.lockb` → bun. **Use that one exclusively and never mix two.** Do not hand-activate a virtualenv when the manager wraps command execution for you.

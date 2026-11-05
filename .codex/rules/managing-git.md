@@ -24,7 +24,9 @@ description: Branching, commit message, and PR conventions — read the repo's o
 
 ## Submodules — one per microservice
 
-The parent repo holds no service code: each microservice is its own repo, mounted here as a git submodule. Commands live in the `managing-git` skill, "Submodules".
+The parent repo holds no microservice code: each microservice is its own repo, mounted here as a git submodule. Commands live in the `managing-git` skill, "Submodules".
+
+- **Submodules are for microservices only.** A shared tool that is not a running service (a data-prep script such as `etl/`, a loader, a one-off job) lives directly in the parent repo in its own top-level folder, with its own `AGENTS.md`, and changes through ordinary PRs.
 
 - **One service = one repo = one submodule** at `services/<service>/`. `<service>` is kebab-case and equals the repo name under the `Dog-Mode` org. Add it with a **relative URL** (`../<service>.git`) and `-b main`, so `.gitmodules` works over HTTPS and SSH alike.
 - **Service first, parent second.** Commit, push and merge inside the service repo, then bump the gitlink in the parent. The parent only ever points at a commit already on the service's `origin/main`, never at an unpushed or unmerged one.
