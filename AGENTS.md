@@ -186,8 +186,9 @@ válvulas e rolamentos.
 ## Arquitetura: microserviços em submodules
 
 Cada microserviço é um repositório próprio na org `Dog-Mode`, montado aqui como git submodule em
-`services/<servico>/` (kebab-case, mesmo nome do repo). Este repo raiz não tem código de serviço. Ele
-guarda só o harness, este briefing, o `.gitmodules` e os ponteiros para os serviços.
+`services/<servico>/` (kebab-case, mesmo nome do repo). **Submodule é só para microserviço.** Este repo
+raiz não tem código de microserviço. Ele guarda o harness, este briefing, o `.gitmodules`, os ponteiros
+para os serviços e as ferramentas compartilhadas.
 
 **Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** A expectativa é um serviço
 por pessoa, mas a divisão ainda não está fechada. Os serviços não compartilham padrão de código. Cada um
@@ -201,12 +202,22 @@ dois lados.
 
 | Serviço | Dono | Stack | Responsabilidade | Repo |
 |---|---|---|---|---|
-| `etl-materiais` | Miqueias Ayron | Python 3.11 · uv · pandas + openpyxl · SQLite | ETL da base, PDM e pedidos para SQLite: normalização com log, classe PDM proposta, flags de defeito | [Dog-Mode/etl-materiais](https://github.com/Dog-Mode/etl-materiais) |
+| _nenhum ainda_ | | | | |
 
 Clone com `git clone --recurse-submodules https://github.com/Dog-Mode/DogMode.git`. As regras estão em
 `rules/managing-git.md` (seção "Submodules") e o passo a passo na skill `managing-git`. Todo serviço
 novo entra nesta tabela no mesmo commit que adiciona o submodule. A fonte de verdade de dono e stack é o
 `AGENTS.md` do serviço; esta tabela é só um índice e é atualizada no commit do pai que sobe o ponteiro.
+
+### Ferramentas compartilhadas
+
+Código que não é microserviço e que todo o time usa fica direto neste repo, numa pasta própria, sem
+submodule e sem dono único: qualquer pessoa altera por PR. Cada ferramenta tem o seu `AGENTS.md` com
+stack, comandos e convenções.
+
+| Pasta | Stack | O que faz |
+|---|---|---|
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Normaliza a base, o PDM e os pedidos e carrega tudo num SQLite (`data/processed/materiais.sqlite`), com log de cada transformação, classe PDM proposta e flags de defeito. O schema do SQLite é contrato de todos os serviços. |
 
 ## Regras de trabalho
 

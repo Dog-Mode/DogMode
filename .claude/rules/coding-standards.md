@@ -9,6 +9,8 @@ description: Which conventions win per microservice, plus the Python defaults fo
 
 Each microservice has one owner, who picks its language, stack and style. Services do not share conventions.
 
+Shared tools in the parent repo (such as `etl/`) have no single owner, but they follow the same mechanics. Read the tool's `AGENTS.md` before editing it, and treat its "Conventions" section the way a service's is treated below. Anyone may change it by PR.
+
 - **Before editing anything under `services/<service>/`, read `services/<service>/AGENTS.md`.** Its "Conventions" section wins over the style and stack idioms in this file, `backend.md`, `frontend.md`, the `pr-review` checklist and the `coding-standards` skill. It never wins over the invariants in the last bullet.
 - **Never carry one service's conventions into another**, even when they share a language. Read the neighbouring code of *that* service.
 - When the service's `AGENTS.md` is silent on a point (or says `TBD`), resolve it in this order, and stop at the first that answers:
