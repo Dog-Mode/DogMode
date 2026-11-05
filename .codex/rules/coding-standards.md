@@ -18,7 +18,7 @@ Shared tools in the parent repo (such as `etl/`) have no single owner, but they 
   2. No code to follow, and the service is Python ⇒ use the Python defaults below, and say in the PR body that you did so, so the owner can confirm or override.
   3. Any other language ⇒ ask the owner instead of importing a default.
 - **Changing a service's conventions is the owner's call.** Propose it; never rewrite that service's `AGENTS.md` conventions unasked.
-- What is **not** optional in any service: the harness process rules (`pipeline.md`, `managing-git.md`), the secrets and env rules in `general.md`, logging every caught error, never leaking an exception message or stack trace to a client, auth and ownership checks on routes, no hardcoded model id, region, endpoint or resource identifier, and comments that explain *why*.
+- What is **not** optional in any service: the harness process rules (`pipeline.md`, `managing-git.md`), the cross-service rules in `architecture.md`, the secrets and env rules in `general.md`, logging every caught error, never leaking an exception message or stack trace to a client, auth and ownership checks on routes, no hardcoded model id, region, endpoint or resource identifier, and comments that explain *why*.
 
 ## Python defaults
 

@@ -5,9 +5,7 @@ description: Cross-service rules for the microservices — split by business cap
 
 # Architecture
 
-**Status: a proposal under team discussion, not a decision.** Nothing in it has been built yet. Until the team confirms it, use it as the default for new work; when a change departs from it, say so in the PR instead of blocking it. Never create repos or structure from it without the team's go-ahead. When the team decides, this file is rewritten with what was agreed and this notice goes away.
-
-The proposed service map (which service owns which capability and which data) lives in the root `AGENTS.md`. Once confirmed, these rules apply to every service, whatever its stack, and a service's own `AGENTS.md` cannot override them.
+These rules apply to every service, whatever its stack, and a service's own `AGENTS.md` cannot override them. The service map (which service owns which capability and which data) lives in the root `AGENTS.md`. The split itself is still a proposal under team discussion; these rules are not.
 
 ## Boundaries
 
@@ -18,7 +16,7 @@ The proposed service map (which service owns which capability and which data) li
 ## Data
 
 - **Database per service.** A service reads and writes only its own store. Data from another context comes through that service's API, or from a local copy fed by its events. Never connect to another service's database, not even read-only.
-- The `etl/` SQLite is a **seed**: each service imports only the tables it owns into its own store, and no service reads the SQLite at runtime. The table-to-service map is in `etl/AGENTS.md`.
+- The `etl/` SQLite is a **seed**: each service imports only the tables it owns into its own store, and no service reads the SQLite at runtime. The table-to-service map is in `etl/AGENTS.md` and follows the proposed split.
 
 ## Contracts
 
@@ -33,7 +31,7 @@ The proposed service map (which service owns which capability and which data) li
 - Every outbound call has a timeout. When a dependency is down, degrade (mark the gap, return a partial answer) instead of failing the request. Retry only idempotent calls, with backoff.
 - Event consumers are idempotent: the same event delivered twice changes nothing the second time.
 - Propagate one correlation id (`traceparent`) on every call and in every log line.
-- The `web` client talks only to the gateway. The gateway authenticates, and each service still checks the forwarded identity on every non-health route.
+- The frontend talks only to the gateway. The gateway authenticates, and each service still checks the forwarded identity on every non-health route.
 
 ## Running
 
