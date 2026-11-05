@@ -1,7 +1,7 @@
 # AI-engineering harness
 
-A portable Claude Code harness for LLM-application work: rules that stay in context, skills
-invoked on demand, and a permission policy. Nothing here names a specific project — every
+A portable Claude Code harness for LLM-application work: rules that stay in context and skills
+invoked on demand. Nothing here names a specific project — every
 repo-specific fact is written as a **discovery instruction** ("read the lockfile to find the
 package manager", "check which workflows trigger on `pull_request`") rather than an assertion,
 so the harness is correct in a repo it has never seen.
@@ -16,7 +16,8 @@ contracts.
 2. Paste the **Working agreements** block below into the repo's `CLAUDE.md` (or `AGENTS.md`),
    right after the project overview.
 3. Add `.claude/settings.local.json` to `.gitignore`, and keep `.claude/settings.json` committed
-   — the first is per-machine (model pins, provider env vars), the second is the shared policy.
+   — the first is per-machine (model pins, provider env vars), the second is shared. Here the shared
+   one is empty: no allow or deny list, so permissions come from each person's own mode and settings.
 4. Optional: add `.mcp.json` for the Miro server — see
    `skills/miro-diagram/references/mcp-setup.md`.
 
@@ -73,8 +74,9 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 
 The harness is designed to work unmodified, but three things are worth a pass on arrival:
 
-- **`settings.json`** — the allow list covers common read-only and test commands across several
-  ecosystems. Trim it to your stack, and add your task-runner targets.
+- **`settings.json`** — empty in this repo, so nothing is pre-allowed or blocked. The written rules
+  (`general.md`, `managing-git.md`) still forbid destructive commands and reading secret files; only
+  the tool-level enforcement is gone.
 - **`coding-standards.md`** — it sets which conventions win per microservice, plus Python
   defaults for a service that defines none. Do not rewrite it to one house style: each service's
   style belongs in that service's own `AGENTS.md` "Conventions" section, set by its owner.
