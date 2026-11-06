@@ -10,11 +10,13 @@ Shared: anyone on the team can change it through a PR. The SQLite is a seed, not
 the file at runtime. A schema change needs agreement from the owners of the services that import the
 affected tables.
 
-The materials domain belongs to `worker-service` (M3): Miqueias owns the command agent and Yuri
-owns query/RAG. They share database design and domain rules. All seed tables below are imported by
-that service into its own store. Gateway and Auth import none. Runtime normalization belongs to
-shared worker domain rules; `normalize.py` remains the seed reference. The vector index is derived,
-not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
+The materials domain is split by the approved plan (`docs/planos/pipeline-cadastro.md`, D1):
+`cadastro-service` (Miqueias) owns materials, requests, PDM and decisions, and imports the seed tables
+below into its own schema; `busca-service` (Yuri) builds its index from the cadastro-service outbox
+events, not from this file. Gateway and Auth import none. The canonical normalization and class
+heuristic move to `cadastro-service` (D9, D18); until the ETL switches to them (plan step 15),
+`normalize.py` and `pdm.py` here are the seed implementation and must not diverge from the service.
+The vector index is derived, not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
 
 ## Responsibility
 
@@ -54,17 +56,17 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 | Table | Content | Imported by |
 |---|---|---|
-| `etl_execucao` | run id, timestamps, SHA-256 per input file | `worker-service` |
-| `raw_material` | material source rows verbatim + source location | `worker-service` |
-| `raw_pedido` | request source rows verbatim + source location | `worker-service` |
-| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `worker-service` |
-| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `worker-service` |
-| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `worker-service` |
-| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `worker-service` |
-| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `worker-service` |
+| `etl_execucao` | run id, timestamps, SHA-256 per input file | `cadastro-service` |
+| `raw_material` | material source rows verbatim + source location | `cadastro-service` |
+| `raw_pedido` | request source rows verbatim + source location | `cadastro-service` |
+| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `cadastro-service` |
+| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `cadastro-service` |
+| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `cadastro-service` |
+| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `cadastro-service` |
+| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `cadastro-service` |
 
-Yuri builds the RAG index from worker-owned data and applicable source documents. This ownership
-assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
+Yuri builds the RAG index in the `busca-service` from cadastro-service events and applicable source
+documents. This ownership assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
 source provenance when importing transformations and defect flags.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,

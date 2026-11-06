@@ -48,9 +48,9 @@ Stages
   value together with its source as a full evidence record. An enriched value is `proposto, aguardando
   validação`, never `confirmado`, and is resolved only at VALIDAÇÃO (REQ-17). A source describing a
   neighbouring variant is not used.
-- REQ-9 **BUSCA SIMILARES** (semantic search on the base index): retrieves candidate materials from
-  the vector index. Similarity finds candidates; it never proves identity. For FORA_DO_PDM it also
-  searches the open requests (REQ-25).
+- REQ-9 **BUSCA SIMILARES** (exact reference match + keywords + semantic search on the base index,
+  owned by the busca-service): retrieves candidate materials from the index. Similarity finds
+  candidates; it never proves identity. For FORA_DO_PDM it also searches the open requests (REQ-25).
 - REQ-10 **DECIDE** (code): compares the request with each candidate attribute by attribute, using the
   decisive attributes of the PDM, and picks exactly one output (REQ-11 to REQ-14, REQ-24).
 
