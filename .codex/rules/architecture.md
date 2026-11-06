@@ -5,7 +5,7 @@ description: Cross-service rules for the microservices — split by business cap
 
 # Architecture
 
-These rules apply to every service, whatever its stack, and a service's own `AGENTS.md` cannot override them. The service map (which service owns which capability and which data) lives in the root `AGENTS.md`. The split itself is still a proposal under team discussion; these rules are not.
+These rules apply to every service, whatever its stack, and a service's own `AGENTS.md` cannot override them. The agreed M1/M2/M3 team responsibilities and confirmed services live in the root `AGENTS.md`. Team ownership is decided; remaining service boundaries, data ownership, and contracts must be agreed by the affected owners.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ These rules apply to every service, whatever its stack, and a service's own `AGE
 ## Data
 
 - **Database per service.** A service reads and writes only its own store. Data from another context comes through that service's API, or from a local copy fed by its events. Never connect to another service's database, not even read-only.
-- The `etl/` SQLite is a **seed**: each service imports only the tables it owns into its own store, and no service reads the SQLite at runtime. The table-to-service map is in `etl/AGENTS.md` and follows the proposed split.
+- The `etl/` SQLite is a **seed**: each service imports only the tables it owns into its own store, and no service reads the SQLite at runtime. The tables are documented in `etl/AGENTS.md`; import ownership must be defined with M3 and the affected service owners before implementing loaders.
 
 ## Contracts
 
