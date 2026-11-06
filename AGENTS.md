@@ -213,17 +213,22 @@ o ponteiro.
 
 ### Rodar o sistema
 
-Ainda não há gateway HTTP nem `compose.yaml`: o `gateway-service` contém a documentação inicial e o
-scaffold padrão do Cargo. A integração Compose entra com a implementação do primeiro serviço. Nesse momento,
-`docker compose up --build` no raiz deverá subir os serviços (build a partir de `services/<servico>/`),
-o broker de eventos e o gateway. Cada serviço também deverá subir sozinho, configurado só por variáveis
-de ambiente.
+`docker compose up --build` no raiz sobe o gateway Actix em `http://127.0.0.1:8080`.
+`GET /health` retorna `{"status":"ok"}` sem depender de Auth, worker ou banco. Para encerrar,
+use `docker compose down`. A configuração do gateway está em `services/gateway-service/AGENTS.md`.
+As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta publicada no host
+(padrão `8080`) e `RUST_LOG` ajusta o log (padrão `info`). Se a porta estiver ocupada, use, por exemplo,
+`GATEWAY_PORT=18080 docker compose up --build`.
+
+O Compose atual contém apenas o gateway. Auth, worker e broker serão integrados quando houver
+implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
+implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Serviços confirmados
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `gateway-service` | Matheus | Rust · Actix Web · Cargo | API Gateway e comunicação entre microsserviços (M1); integra a autenticação de M2; implementação pendente | TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` | Matheus | Rust · Actix Web · Cargo | API Gateway e comunicação entre microsserviços (M1); servidor e health implementados, integração com Auth/M3 pendente | Nenhum nesta etapa | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 
 Submodule em `services/gateway-service/`. Dono, stack e estado da implementação estão documentados em
 [`services/gateway-service/AGENTS.md`](services/gateway-service/AGENTS.md).
