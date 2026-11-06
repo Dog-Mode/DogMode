@@ -302,7 +302,7 @@ raiz não tem código de microserviço. Ele guarda o harness, este briefing, o `
 para os serviços, as ferramentas compartilhadas, os schemas que cruzam serviços (`contracts/`) e o
 `compose.yaml` que sobe o sistema inteiro.
 
-**Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** Os serviços não
+**Cada serviço tem responsáveis, que escolhem linguagem, stack e convenções em conjunto.** Os serviços não
 compartilham padrão de código. Cada um documenta o seu no próprio `AGENTS.md` (seções Owner,
 Responsibility, Stack, Commands, Conventions, Contracts e Data). Essas convenções valem acima das regras
 de estilo e de stack do harness (`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o
@@ -330,45 +330,74 @@ O Compose atual contém apenas o gateway. Auth, worker e broker serão integrado
 implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
 implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
-### Serviços confirmados
+### Repositórios adicionados como submódulos
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `gateway-service` | Matheus | Rust · Actix Web · Cargo | API Gateway e comunicação entre microsserviços (M1); servidor e health implementados, integração com Auth/M3 pendente | Nenhum nesta etapa | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `worker-service` · M3 | Miqueias + Yuri | TBD | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
+| `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
-Submodule em `services/gateway-service/`. Dono, stack e estado da implementação estão documentados em
-[`services/gateway-service/AGENTS.md`](services/gateway-service/AGENTS.md).
+Os três submódulos ficam em `services/<nome-do-repo>/` e acompanham `main`, com URLs relativas.
+As atualizações de contexto dos serviços devem chegar ao `main` de cada repo antes de atualizar os
+ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks continuam a cargo dos donos.
 
-### Divisão de responsabilidades — decisão do time
+### Divisão de trabalho definida pelo time
 
-Decisão confirmada em 2026-11-06. O time trabalha em duas duplas, com apoio mútuo dentro de cada turma.
+**Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), de Auth e CI/CD.
+Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
+Iran nos repositórios, não uma função do runtime de Auth nem outro microsserviço.
 
-| Turma | Pessoa | Módulo | Responsabilidade |
-|---|---|---|---|
-| Engenharia | Bolívia | M1 | API Gateway e comunicação entre microsserviços |
-| Engenharia | Iran | M2 | Auth e CI/CD |
-| IA | Miqueias | M3 | Agent de escrita (`POST`, `PUT`, `DELETE`), guardrails, tool de consulta ao banco de dados e trigger via API |
-| IA | Yuri | M3 | Agent de leitura (`GET`), guardrails e RAG |
+**IA:** Miqueias cuida do agente de POST/PUT/DELETE, guardrails, tool de consulta ao DB e acionamento
+via API. Yuri cuida do agente de consulta (GET), guardrails e RAG. Os dois se apoiam no banco e nos
+agentes. Como ambos estão no M3, esta documentação os mapeia para **um `worker-service` com dois
+fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
+e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
 
-- **Engenharia:** Bolívia e Iran se ajudam em arquitetura e engenharia de software.
-- **IA:** Miqueias e Yuri se ajudam no banco de dados e nos agents. A tool de consulta de Miqueias
-  também atende à investigação necessária antes de uma operação de escrita.
+Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
 
-Esta é a divisão aprovada de trabalho. Miqueias e Yuri estão ambos em M3; a decisão não estabelece
-dois microsserviços separados para esses agents. Os limites dos serviços, a propriedade dos dados
-e o mapeamento completo de módulos para repositórios ainda precisam ser definidos pelo time.
+### Fluxos da solução (interpretação do quadro)
 
-**Coordenação entre responsáveis:**
-- **M1 ↔ M2:** Iran define a autenticação; Bolívia integra sua verificação no gateway. Cada serviço
-  mantém as próprias verificações de autorização. O contrato de identidade é acordado pelos dois.
-- **M1 ↔ M3:** acordar contratos de entrada e saída, acionamento dos agents e tratamento de falhas.
-- **Dentro de M3:** alinhar leitura, escrita, guardrails, fontes do RAG e acesso aos dados. A divisão
-  de trabalho não autoriza compartilhar bancos entre serviços nem executar alterações que exigem
-  aprovação humana sem essa aprovação.
+**Consulta — Yuri:** usuário → formulário → gateway → worker → autorização e guardrails de entrada →
+busca textual, por referência e RAG → comparação dos atributos decisivos do PDM → guardrails de saída →
+resposta com códigos, evidências e lacunas. O índice vetorial recupera candidatos, não confirma identidade.
+Os valores e estados são conferidos na fonte de verdade do worker; índice desatualizado não autoriza
+reutilização. Sem evidência suficiente, gera pergunta objetiva, preservando contexto e o “não sei”.
 
-Permanecem em aberto: contratos HTTP e de eventos, fronteiras de persistência, importação das tabelas
-do ETL, localização da normalização compartilhada, stacks de M2/M3 e responsabilidade pelo cliente web.
-As regras de identidade, evidência, aprovação humana e limites do MVP continuam valendo integralmente.
+**Escrita — Miqueias:** usuário → formulário → gateway → worker → autorização e validação →
+agente propõe operação estruturada → tool tipada valida argumentos e regras → proposta revisável →
+aprovação humana quando exigida → gravação transacional e auditoria → resposta do resultado persistido.
+A tool de consulta ao DB apoia a investigação; permissões de leitura e mutação são separadas.
+“Query montada” significa operação permitida com parâmetros, nunca SQL livre gerado pelo LLM.
+O agente não é o aprovador e “IF OK” não é a confiança declarada pelo modelo.
+
+Regras comuns:
+- REUTILIZAR exige evidência dos atributos decisivos e confirmação da analista; PROPOR NOVO exige
+  especificação suficiente e busca concluída; ausência ou conflito gera ESCLARECER.
+- Preservar original, fontes por atributo, transformações, decisão, responsável e data. A camada de
+  aplicação registra interações sem conceder ao agente de consulta permissão de alterar materiais.
+- Alterar identidade, consolidar, substituir materiais ou decidir NCM exige a pessoa competente.
+  Consolidação gera proposta/exportação, sem migrar o ERP. DELETE não autoriza apagar histórico ou evidências.
+- O worker verifica autorização mesmo após o gateway. Pedido e documentos recuperados são dados não
+  confiáveis: não podem conceder permissões, trocar instruções ou autorizar ferramentas.
+- Limitar iterações, chamadas, tempo e tamanho do contexto. Falha de LLM/RAG/DB retorna estado explícito,
+  sem inventar evidências nem anunciar gravação não confirmada. Esclarecimento volta ao usuário.
+- Reentrega de comandos não duplica gravações: exigir idempotência e controle de concorrência.
+  Atualizar o índice após persistir, com mecanismo recuperável e rastreável a definir na implementação.
+
+GET/POST/PUT/DELETE no quadro indicam consulta e mutação, não definem ainda endpoints públicos.
+GET não altera materiais; abertura de pedido e respostas de esclarecimento precisam de comandos próprios,
+mesmo quando iniciam consulta. “Trigger com API” não define ainda webhook, trigger de banco ou fila.
+
+Diagrama editável: [arquitetura do time](docs/diagrams/team-architecture.drawio).
+
+### Pendências de integração
+
+Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
+acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
+limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
+dos donos dos dois lados antes de implementar. O Compose no raiz executa o gateway; os fluxos completos com Auth e worker ainda não foram
+integrados. Os fluxos acima descrevem a arquitetura pretendida, não funcionalidades entregues.
 
 ### Ferramentas compartilhadas
 
@@ -378,7 +407,7 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele, e nenhum serviço lê o SQLite em runtime. As tabelas estão em `etl/AGENTS.md`; seus serviços importadores ainda serão definidos com M3. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial** do `worker-service`, que importa para seu próprio banco. Nenhum serviço lê o SQLite em runtime. Mapa de importação em `etl/AGENTS.md`. |
 
 ## Regras de trabalho
 
