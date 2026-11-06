@@ -11,7 +11,8 @@ the file at runtime. A schema change needs agreement from the owners of the serv
 affected tables.
 
 The materials domain belongs to `worker-service` (M3): Miqueias owns the command agent and Yuri
-owns query/RAG. They share database design and domain rules. All seed tables below are imported by
+owns example/material search, read-only DB tools, enrichment and read-side guardrails.
+They share database design and domain rules. All seed tables below are imported by
 that service into its own store. Gateway and Auth import none. Runtime normalization belongs to
 shared worker domain rules; `normalize.py` remains the seed reference. The vector index is derived,
 not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
@@ -62,6 +63,10 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 | `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `worker-service` |
 | `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `worker-service` |
 | `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `worker-service` |
+
+The target workflow is documented in ../services/worker-service/docs/target-pipeline.md. ETL remains
+preparation: batch cleansing produces reviewable proposals, not automatic consolidation. Preserve source
+identity for real-record enrichment eligibility; never infer it from row order after transformation.
 
 Yuri builds the RAG index from worker-owned data and applicable source documents. This ownership
 assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
