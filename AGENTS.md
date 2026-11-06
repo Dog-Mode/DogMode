@@ -332,6 +332,15 @@ O Compose também sobe o PostgreSQL (`pgvector/pgvector:0.8.0-pg17`, um schema e
 interno exige `X-Internal-Token` (variável `INTERNAL_SERVICE_TOKEN`, mesmo valor no gateway e nos
 serviços). As senhas, o token e a `ANTHROPIC_API_KEY` vêm do `.env` local (modelo em `.env.example`);
 sem `ANTHROPIC_API_KEY` ou `INTERNAL_SERVICE_TOKEN` o `cadastro-service` não sobe e diz o que configurar.
+Carga inicial do `cadastro-service` (uma vez, com o stack no ar e o SQLite gerado pelo `etl/`), depois
+reinicie o serviço para recarregar o PDM:
+
+```bash
+docker compose run --rm -v "$(pwd)/etl/data/processed:/seed:ro" cadastro /app/.venv/bin/cadastro-importar --sqlite /seed/materiais.sqlite
+docker compose restart cadastro
+docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python scripts/demo.py   # demonstração
+```
+
 Auth, worker e broker serão integrados quando houver implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
 implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
