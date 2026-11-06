@@ -335,7 +335,7 @@ implementados. Cada serviço também deve subir sozinho, configurado por variáv
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
-| `worker-service` · M3 | Miqueias + Yuri | TBD | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
+| `worker-service` · M3 | Miqueias + Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
 Os três submódulos ficam em `services/<nome-do-repo>/` e acompanham `main`, com URLs relativas.
@@ -382,8 +382,7 @@ enriquecimento elegível → propostas revisáveis → aprovação/exportação.
 sobrescrever originais ou consolidar automaticamente no ERP.
 
 Detalhes, diagrama e lacunas: [pipeline alvo do worker](services/worker-service/docs/target-pipeline.md).
-Esse documento acompanha o trabalho local do worker e será publicado com o merge do serviço e atualização
-do ponteiro no pai. Classificação/extração, adaptadores de entrada e orquestração ainda precisam de donos
+Esse documento integra a versão mergeada do worker referenciada pelo submódulo. Classificação/extração, adaptadores de entrada e orquestração ainda precisam de donos
 de implementação acordados. O núcleo local de consulta é reaproveitável; a pipeline completa não está
 implementada. Contratos de integração continuam pendentes.
 
