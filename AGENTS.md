@@ -348,15 +348,46 @@ ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks cont
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
 Iran nos repositórios, não uma função do runtime de Auth nem outro microsserviço.
 
-**IA:** Miqueias cuida do agente de POST/PUT/DELETE, guardrails, tool de consulta ao DB e acionamento
-via API. Yuri cuida do agente de consulta (GET), guardrails e RAG. Os dois se apoiam no banco e nos
-agentes. Como ambos estão no M3, esta documentação os mapeia para **um `worker-service` com dois
+**IA:** Miqueias cuida dos comandos de POST/PUT/DELETE, guardrails de escrita, acionamento via API e
+gravações aprovadas. Yuri é dono das buscas: exemplos RAG para extração, busca exata/textual/semântica,
+tool de consulta somente leitura ao DB, enriquecimento externo e guardrails de leitura. A tool de consulta
+passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. Como ambos estão no M3,
+esta documentação os mapeia para **um `worker-service` com dois
 fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
 e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
 
 Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
 
-### Fluxos da solução (interpretação do quadro)
+### Pipeline alvo atualizada pelo time
+
+O contexto abaixo registra a divisão de responsabilidades e o núcleo local do worker. Complementa a
+especificação de CADASTRO acima, sem afirmar que suas cinco saídas, SERVICO e FORA_DO_PDM estão
+implementadas. O núcleo local ainda devolve REUTILIZAR/PROPOR NOVO/ESCLARECER e exige confirmação humana;
+a integração com JÁ EXISTE sem revisão, restrito a uma única correspondência comprovada, permanece
+pendente. Não tratar esses resultados locais como o contrato final do cadastro.
+
+Cadastro: portal/e-mail/planilha → preservar pedido e anexos → classificar família → schema PDM
+versionado → buscar exemplos revisados (Yuri) → extrair JSON → validar/normalizar → enriquecer lacunas
+elegíveis (Yuri) → buscar materiais (Yuri) → comparar/decidir → esclarecimento ou revisão humana →
+gravação aprovada (Miqueias) → atualização recuperável do índice.
+
+Exemplos orientam extração, sem provar atributos do pedido. Busca exata considera fabricante e referência
+completa; similaridade não confirma identidade. Enriquecimento exige domínio permitido, fonte da variante
+exata e identificação explícita dos 15 registros reais elegíveis, sem completar fictícios por semelhança.
+Valores extraídos continuam propostos até validação. “Possível duplicata” encaminha para revisão, sem
+criar um novo veredito de identidade. E-mail e planilha não dispensam aprovação.
+
+Saneamento: base original → ETL rastreável → importação no worker → regras de PDM, busca, comparação e
+enriquecimento elegível → propostas revisáveis → aprovação/exportação. “Base limpa” não autoriza
+sobrescrever originais ou consolidar automaticamente no ERP.
+
+Detalhes, diagrama e lacunas: [pipeline alvo do worker](services/worker-service/docs/target-pipeline.md).
+Esse documento acompanha o trabalho local do worker e será publicado com o merge do serviço e atualização
+do ponteiro no pai. Classificação/extração, adaptadores de entrada e orquestração ainda precisam de donos
+de implementação acordados. O núcleo local de consulta é reaproveitável; a pipeline completa não está
+implementada. Contratos de integração continuam pendentes.
+
+### Fluxos internos e invariantes
 
 **Consulta — Yuri:** usuário → formulário → gateway → worker → autorização e guardrails de entrada →
 busca textual, por referência e RAG → comparação dos atributos decisivos do PDM → guardrails de saída →
@@ -367,7 +398,7 @@ reutilização. Sem evidência suficiente, gera pergunta objetiva, preservando c
 **Escrita — Miqueias:** usuário → formulário → gateway → worker → autorização e validação →
 agente propõe operação estruturada → tool tipada valida argumentos e regras → proposta revisável →
 aprovação humana quando exigida → gravação transacional e auditoria → resposta do resultado persistido.
-A tool de consulta ao DB apoia a investigação; permissões de leitura e mutação são separadas.
+A tool de consulta ao DB, de Yuri, apoia a investigação; permissões de leitura e mutação são separadas.
 “Query montada” significa operação permitida com parâmetros, nunca SQL livre gerado pelo LLM.
 O agente não é o aprovador e “IF OK” não é a confiança declarada pelo modelo.
 
@@ -389,7 +420,8 @@ GET/POST/PUT/DELETE no quadro indicam consulta e mutação, não definem ainda e
 GET não altera materiais; abertura de pedido e respostas de esclarecimento precisam de comandos próprios,
 mesmo quando iniciam consulta. “Trigger com API” não define ainda webhook, trigger de banco ou fila.
 
-Diagrama editável: [arquitetura do time](docs/diagrams/team-architecture.drawio).
+Diagrama histórico da divisão anterior: [arquitetura do time](docs/diagrams/team-architecture.drawio).
+Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado acima e no worker.
 
 ### Pendências de integração
 
