@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="Team architecture" id="team-architecture">
+    <mxGraphModel grid="1" gridSize="20" page="1" pageScale="1" pageWidth="1400" pageHeight="1000">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="client" value="Usuário / formulário&#10;Frontend: dono TBD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="gateway" value="M1 · gateway-service&#10;Matheus (Bolívia)&#10;Identidade + roteamento" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="300" y="100" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="M2 · auth-service&#10;Iran&#10;Identidade / autenticação" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="300" y="280" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth-db" value="Dados de Auth&#10;Modelo / provedor TBD" style="shape=cylinder3;whiteSpace=wrap;html=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="worker" value="M3 · worker-service · Miqueias + Yuri · Cadastro e saneamento de materiais" style="container=1;collapsible=0;verticalAlign=top;align=left;spacingLeft=10;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="600" y="40" width="720" height="760" as="geometry"/>
+        </mxCell>
+        <mxCell id="checks" value="API / regras comuns&#10;Autorização + guardrails de entrada" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="worker">
+          <mxGeometry x="200" y="60" width="280" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="query" value="Yuri · consulta (GET)&#10;RAG + comparação PDM&#10;Tools de domínio: leitura" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="worker">
+          <mxGeometry x="40" y="220" width="240" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="command" value="Miqueias · POST/PUT/DELETE&#10;Proposta + tools tipadas&#10;Consulta ao DB + validação" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="worker">
+          <mxGeometry x="420" y="220" width="240" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="vector" value="Índice RAG derivado&#10;Fonte / versão / evidência&#10;Não prova identidade" style="shape=cylinder3;whiteSpace=wrap;html=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="worker">
+          <mxGeometry x="40" y="380" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="approval" value="Revisão humana quando exigida&#10;Permissão + versão + idempotência&#10;Gravação transacional / auditoria" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="worker">
+          <mxGeometry x="420" y="380" width="240" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="domain-db" value="Dados do domínio (worker)&#10;Materiais / PDM / pedidos / propostas&#10;Evidências / decisões / histórico" style="shape=cylinder3;whiteSpace=wrap;html=1;size=15;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="worker">
+          <mxGeometry x="200" y="580" width="320" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="notes" value="Retorno via gateway: guardrails de saída → resposta com evidências, pergunta ou estado persistido.&#10;Informação insuficiente retorna ao usuário; preservar contexto e “não sei”.&#10;Sem SQL livre do LLM, sem aprovação automática, sem migração no ERP.&#10;ETL: carga inicial no worker; nunca banco de runtime. CI/CD: Iran coordena todos os repos.&#10;Arquitetura pretendida: stacks, contratos, trigger via API e implementação ainda pendentes." style="shape=note;whiteSpace=wrap;html=1;align=left;spacing=12;fillColor=#ffffcc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="40" y="840" width="1280" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="client-gateway" source="client" target="gateway" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=classic;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="gateway-auth" value="Contrato de identidade" source="gateway" target="auth" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=classic;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth-store" source="auth" target="auth-db" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="gateway-worker" source="gateway" target="checks" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=classic;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="checks-query" source="checks" target="query" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=0.25;exitY=1;entryX=0.5;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="checks-command" source="checks" target="command" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=0.75;exitY=1;entryX=0.5;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="query-rag" source="query" target="vector" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=classic;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="command-approval" source="command" target="approval" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="approval-write" source="approval" target="domain-db" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.75;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="domain-index" value="Atualização recuperável" source="domain-db" target="vector" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;dashed=1;exitX=0.25;exitY=0;entryX=0.5;entryY=1;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="query-authoritative" value="Confere dados atuais" source="query" target="domain-db" edge="1" parent="worker" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0.5;entryY=0;endArrow=classic;">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="340" y="260"/><mxPoint x="340" y="540"/></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

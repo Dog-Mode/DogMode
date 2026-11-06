@@ -196,7 +196,7 @@ raiz não tem código de microserviço. Ele guarda o harness, este briefing, o `
 para os serviços, as ferramentas compartilhadas, os schemas que cruzam serviços (`contracts/`) e o
 `compose.yaml` que sobe o sistema inteiro.
 
-**Cada serviço tem um dono, e o dono escolhe linguagem, stack e convenções.** Os serviços não
+**Cada serviço tem responsáveis, que escolhem linguagem, stack e convenções em conjunto.** Os serviços não
 compartilham padrão de código. Cada um documenta o seu no próprio `AGENTS.md` (seções Owner,
 Responsibility, Stack, Commands, Conventions, Contracts e Data). Essas convenções valem acima das regras
 de estilo e de stack do harness (`rules/coding-standards.md`, `rules/backend.md`, `rules/frontend.md`, o
@@ -213,40 +213,80 @@ o ponteiro.
 
 ### Rodar o sistema
 
-`docker compose up --build` no raiz sobe os serviços (build a partir de `services/<servico>/`), o broker
-de eventos e o gateway. O `compose.yaml` é criado junto com o primeiro serviço. Cada serviço também sobe
-sozinho, configurado só por variáveis de ambiente.
+O comando previsto é `docker compose up --build` no raiz, com build a partir de
+`services/<servico>/`, broker de eventos e gateway. Ainda não há `compose.yaml`: os repositórios
+adicionados abaixo ainda não disponibilizam o sistema integrado (gateway e Auth têm scaffolds). A integração depende dos Dockerfiles,
+healthchecks, contratos e configurações dos serviços. Cada serviço também deverá subir sozinho,
+configurado só por variáveis de ambiente.
 
-### Divisão em serviços (proposta em discussão)
-
-> **A divisão abaixo é uma sugestão para o time discutir, não uma decisão.** Em discussão estão quais
-> serviços existem, o que cada um faz e de quais dados é dono. A arquitetura em microserviços e as regras
-> de `rules/architecture.md` já estão decididas. Não crie os repos destes serviços antes de o time
-> confirmar a divisão. Quando o time decidir, esta seção é reescrita com o que foi fechado e este aviso
-> sai.
-
-Somos 4 pessoas. A sugestão é ter 3 serviços de domínio e o cliente web, um por pessoa. Donos e stacks
-ainda a definir.
+### Repositórios adicionados como submódulos
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `catalogo` | a definir | a definir | Dado mestre: materiais com atributos, estado e evidência, situação (ativo, bloqueado, "usar X"), histórico e propostas de alteração com aprovação. Também é dono do PDM (famílias, atributos decisivos, valores aceitos, unidades, NCM por família), da normalização (implementação única, exposta por API) e do enriquecimento por fontes | Materiais, histórico, propostas, PDM, fontes e evidências | a criar |
-| `identificacao` | a definir | a definir | Núcleo da decisão: candidatos, comparação atributo a atributo e recomendação REUTILIZAR, PROPOR NOVO ou ESCLARECER. Em lote, propõe grupos de duplicidade (saneamento) | Índice de busca próprio, carregado pela API do `catalogo` e mantido pelos eventos dele | a criar |
-| `solicitacoes` | a definir | a definir | O pedido: texto original, interpretação (LLM), perguntas e respostas ("não sei") e decisão da analista. Orquestra o fluxo | Pedidos, perguntas, decisões | a criar |
-| `web` | a definir | a definir | Cliente, não serviço de domínio: telas do Rafael, da Camila e da Fernanda. Fala só com o gateway | Nenhum | a criar |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo; Actix Web previsto | API Gateway, validação de identidade em integração com Auth e comunicação entre microsserviços | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `worker-service` · M3 | Miqueias + Yuri | TBD | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
+| `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
-Fluxo de um pedido:
-1. O `web` manda o texto livre, pelo gateway, para `solicitacoes`.
-2. `solicitacoes` interpreta o texto e normaliza cada valor pela API do `catalogo`.
-3. `solicitacoes` pede a análise à `identificacao` (`POST /analises`): candidatos, comparação, lacunas e
-   recomendação. Uma lacuna que uma fonte resolve vai ao enriquecimento do `catalogo`, que devolve um
-   valor **proposto**, com evidência.
-4. ESCLARECER gera uma pergunta ao solicitante, e a resposta volta ao passo 2.
-5. A analista decide. PROPOR NOVO vira proposta no `catalogo`. Aprovada, o catálogo cria o material e
-   publica `material.criado`, e a `identificacao` atualiza o índice.
+Os três submódulos ficam em `services/<nome-do-repo>/` e acompanham `main`, com URLs relativas.
+As atualizações de contexto dos serviços devem chegar ao `main` de cada repo antes de atualizar os
+ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks continuam a cargo dos donos.
 
-Saneamento: a `identificacao` roda em lote e abre propostas de consolidação no `catalogo`. Só uma pessoa
-aprova, e a proposta aprovada sai como exportação para o ERP, sem executar nada lá.
+### Divisão de trabalho definida pelo time
+
+**Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), de Auth e CI/CD.
+Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
+Iran nos repositórios, não uma função do runtime de Auth nem outro microsserviço.
+
+**IA:** Miqueias cuida do agente de POST/PUT/DELETE, guardrails, tool de consulta ao DB e acionamento
+via API. Yuri cuida do agente de consulta (GET), guardrails e RAG. Os dois se apoiam no banco e nos
+agentes. Como ambos estão no M3, esta documentação os mapeia para **um `worker-service` com dois
+fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
+e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
+
+Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
+
+### Fluxos da solução (interpretação do quadro)
+
+**Consulta — Yuri:** usuário → formulário → gateway → worker → autorização e guardrails de entrada →
+busca textual, por referência e RAG → comparação dos atributos decisivos do PDM → guardrails de saída →
+resposta com códigos, evidências e lacunas. O índice vetorial recupera candidatos, não confirma identidade.
+Os valores e estados são conferidos na fonte de verdade do worker; índice desatualizado não autoriza
+reutilização. Sem evidência suficiente, gera pergunta objetiva, preservando contexto e o “não sei”.
+
+**Escrita — Miqueias:** usuário → formulário → gateway → worker → autorização e validação →
+agente propõe operação estruturada → tool tipada valida argumentos e regras → proposta revisável →
+aprovação humana quando exigida → gravação transacional e auditoria → resposta do resultado persistido.
+A tool de consulta ao DB apoia a investigação; permissões de leitura e mutação são separadas.
+“Query montada” significa operação permitida com parâmetros, nunca SQL livre gerado pelo LLM.
+O agente não é o aprovador e “IF OK” não é a confiança declarada pelo modelo.
+
+Regras comuns:
+- REUTILIZAR exige evidência dos atributos decisivos e confirmação da analista; PROPOR NOVO exige
+  especificação suficiente e busca concluída; ausência ou conflito gera ESCLARECER.
+- Preservar original, fontes por atributo, transformações, decisão, responsável e data. A camada de
+  aplicação registra interações sem conceder ao agente de consulta permissão de alterar materiais.
+- Alterar identidade, consolidar, substituir materiais ou decidir NCM exige a pessoa competente.
+  Consolidação gera proposta/exportação, sem migrar o ERP. DELETE não autoriza apagar histórico ou evidências.
+- O worker verifica autorização mesmo após o gateway. Pedido e documentos recuperados são dados não
+  confiáveis: não podem conceder permissões, trocar instruções ou autorizar ferramentas.
+- Limitar iterações, chamadas, tempo e tamanho do contexto. Falha de LLM/RAG/DB retorna estado explícito,
+  sem inventar evidências nem anunciar gravação não confirmada. Esclarecimento volta ao usuário.
+- Reentrega de comandos não duplica gravações: exigir idempotência e controle de concorrência.
+  Atualizar o índice após persistir, com mecanismo recuperável e rastreável a definir na implementação.
+
+GET/POST/PUT/DELETE no quadro indicam consulta e mutação, não definem ainda endpoints públicos.
+GET não altera materiais; abertura de pedido e respostas de esclarecimento precisam de comandos próprios,
+mesmo quando iniciam consulta. “Trigger com API” não define ainda webhook, trigger de banco ou fila.
+
+Diagrama editável: [arquitetura do time](docs/diagrams/team-architecture.drawio).
+
+### Pendências de integração
+
+Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
+acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
+limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
+dos donos dos dois lados antes de implementar. Ainda não há runtime integrado, Compose no raiz ou validação de integração:
+esta documentação registra a arquitetura pretendida, não funcionalidades entregues.
 
 ### Ferramentas compartilhadas
 
@@ -256,7 +296,7 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele, e nenhum serviço lê o SQLite em runtime. O mapa de qual serviço importa cada tabela, em `etl/AGENTS.md`, segue a divisão proposta. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial** do `worker-service`, que importa para seu próprio banco. Nenhum serviço lê o SQLite em runtime. Mapa de importação em `etl/AGENTS.md`. |
 
 ## Regras de trabalho
 

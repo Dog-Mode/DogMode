@@ -10,9 +10,11 @@ Shared: anyone on the team can change it through a PR. The SQLite is a seed, not
 the file at runtime. A schema change needs agreement from the owners of the services that import the
 affected tables.
 
-Which service imports which table follows the service split, which is still a proposal under team
-discussion (root `AGENTS.md`). In that proposal, normalization moves to `catalogo`'s API as its single
-implementation, with `normalize.py` as the reference until then.
+The materials domain belongs to `worker-service` (M3): Miqueias owns the command agent and Yuri
+owns query/RAG. They share database design and domain rules. All seed tables below are imported by
+that service into its own store. Gateway and Auth import none. Runtime normalization belongs to
+shared worker domain rules; `normalize.py` remains the seed reference. The vector index is derived,
+not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
 
 ## Responsibility
 
@@ -50,18 +52,20 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 ## Contract exposed (SQLite)
 
-| Table | Content | Imported by (proposed split) |
+| Table | Content | Imported by |
 |---|---|---|
-| `etl_execucao` | run id, timestamps, SHA-256 per input file | `catalogo` and `solicitacoes`, as provenance of their import |
-| `raw_material` | material source rows verbatim + source location | `catalogo` |
-| `raw_pedido` | request source rows verbatim + source location | `solicitacoes` |
-| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `catalogo` |
-| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `catalogo` |
-| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `solicitacoes` |
-| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | rows with `entidade = MATERIAL` → `catalogo`; `PEDIDO` → `solicitacoes` |
-| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | same split by `entidade` |
+| `etl_execucao` | run id, timestamps, SHA-256 per input file | `worker-service` |
+| `raw_material` | material source rows verbatim + source location | `worker-service` |
+| `raw_pedido` | request source rows verbatim + source location | `worker-service` |
+| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `worker-service` |
+| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `worker-service` |
+| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `worker-service` |
+| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `worker-service` |
+| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `worker-service` |
 
-In the proposed split, `identificacao` imports nothing from here: it builds its index from `catalogo`'s API.
+Yuri builds the RAG index from worker-owned data and applicable source documents. This ownership
+assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
+source provenance when importing transformations and defect flags.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,
 `UNIDADE_AUSENTE`, `UNIDADE_EMBALAGEM_SEM_FATOR`, `UNIDADE_FORA_PDM`, `UNIDADE_DIVERGENTE_CLASSE`,
