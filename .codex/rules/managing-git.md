@@ -10,8 +10,8 @@ description: Branching, commit message, and PR conventions — read the repo's o
   - **Branch naming** — copy the dominant prefix and separator style (`feat/`+`_`, `feature/`+`-`, ticket ids, or no prefix). If several styles coexist, use the most recent dominant one and do not invent a new one.
   - **Commit subjects** — copy the dominant style: casing, imperative vs gerund, typical length, whether a type prefix or scope is used. **If the history uses Conventional Commits, use them. If it does not, do not introduce them.** Same for emoji: match, never introduce.
   - **History shape** — if the history is squash/merge commits from PRs, do not rewrite it; if the project rebases, follow that.
-- **Every change is made in a worktree** — feature, bug fix, doc or rule edit, dependency bump — never in the primary checkout: `worktrees/<slug>` at the project root, on a new `feat/<slug>` branch cut from a freshly fetched `origin/<default>` — never from local `main` or whatever HEAD is. Create and enter it per Pipeline Track B stage 2.
-- **Worktree cleanup goes through `make worktree-prune`** (dry-run by default), which only removes clean worktrees whose branch is already merged. Never `git worktree remove --force`, and never remove a worktree holding uncommitted or unpushed work. The script does not delete remote branches; that stays a user action.
+- **Work on a branch in the current checkout** — feature, bug fix, doc or rule edit, dependency bump. Start a new task with `git switch -c feat/<slug> origin/<default> --no-track` after fetching the remote; continue the current feature branch for an existing task. Inspect and preserve uncommitted work before switching. Keep edits visible in the user's working directory. Use a worktree only when the user explicitly requests one.
+- **If a worktree was requested**, remove it only when it is clean and its branch is merged. Never `git worktree remove --force`, and never remove a worktree holding uncommitted or unpushed work. Remote branch deletion stays a user action.
 - Whatever the style, a subject must say *what changed*. **Banned in every repo: a bare `fix`, `update`, `changes`, `wip`.** Add a body only when it carries information the subject cannot.
 - One logical change per commit. Never mix a refactor with a behaviour change.
 - **Never `git add -A`.** Stage explicit paths, and show `git status --short` before staging.
@@ -30,7 +30,7 @@ The parent repo holds no microservice code: each microservice is its own repo, m
 
 - **One service = one repo = one submodule** at `services/<service>/`. `<service>` is kebab-case and equals the repo name under the `Dog-Mode` org. Add it with a **relative URL** (`../<service>.git`) and `-b main`, so `.gitmodules` works over HTTPS and SSH alike.
 - **Service first, parent second.** Commit, push and merge inside the service repo, then bump the gitlink in the parent. The parent only ever points at a commit already on the service's `origin/main`, never at an unpushed or unmerged one.
-- **Never commit in a submodule's detached HEAD.** Before the first edit, cut `feat/<slug>` from the service's `origin/main`, using the same `<slug>` as the parent worktree.
+- **Never commit in a submodule's detached HEAD.** Before the first edit, cut `feat/<slug>` from the service's `origin/main`, using the same `<slug>` as the parent branch.
 - `git worktree add` does not populate submodules: run `git submodule update --init --recursive` in every new worktree.
 - Stage a bump as `git add services/<service>` (the gitlink), never as files inside it. A new submodule's `.gitmodules` entry and gitlink go in the same commit.
 - A change spanning several services lands as **one** parent commit bumping every affected pointer; that commit is the integration point.

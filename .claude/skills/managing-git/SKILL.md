@@ -32,21 +32,18 @@ git switch -c <prefix>/<slug>     # prefix and separator copied from existing br
 
 Derive the slug from the actual change, not from the user's phrasing.
 
-### Worktrees (every change)
+### Work in the current checkout
 
-No change is made in the primary checkout — every change, bug fixes and doc edits included, gets a worktree at `worktrees/<slug>`, cut from the remote's main. The procedure and gate live in the `implementation` skill, step 2. A plain `git switch -c` is only for re-branching inside a worktree.
+Keep changes visible in the user's current checkout. Start a new task on a branch cut from the remote's main, or continue the existing feature branch for the same task. Inspect and preserve uncommitted work before switching. The procedure and gate live in the `implementation` skill, step 2.
 
 ```bash
 git fetch origin main
-git worktree add -b feat/<slug> worktrees/<slug> origin/main --no-track
-git worktree list                 # what exists
-make worktree-prune               # dry-run: which merged worktrees could go
-make worktree-prune ARGS=--yes    # remove them (clean + merged only)
+git switch -c feat/<slug> origin/main --no-track
 ```
 
-- First push from a worktree: `git push -u origin feat/<slug>` (only when asked).
-- Never `git worktree remove --force`, and never remove a worktree with uncommitted or unpushed work. The prune script enforces this; manual removal must too.
-- The prune script leaves remote branches alone. If the user wants them gone, print `git push origin --delete <branch>` and let them run it.
+- First push: `git push -u origin feat/<slug>` (only when asked).
+- Create a worktree only when the user explicitly requests one. Remove it only when clean and merged; never use `git worktree remove --force` or remove uncommitted or unpushed work.
+- Leave remote branches alone. If the user wants them gone, print `git push origin --delete <branch>` and let them run it.
 
 ## Staging
 
@@ -115,7 +112,7 @@ Per `architecture.md`, the service repo also ships a `Dockerfile`, a dependency-
 
 ### Change a service
 
-Inside the parent worktree `worktrees/<slug>`, after `git submodule update --init --recursive`:
+Inside the current parent checkout, after `git submodule update --init --recursive`:
 
 ```bash
 git -C services/<service> fetch origin main

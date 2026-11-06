@@ -23,7 +23,7 @@ Do not wait for approval — implement right away, citing a `REQ-N` for each dec
 
 ## Sequencing
 
-- **Isolate first:** every change (not only features) is made in `worktrees/<slug>` on `feat/<slug>` from `origin/main` (Pipeline Track B, stage 2). The spec, the code, and every verification run happen inside that worktree.
+- **Branch first:** every change (not only features) is made on a feature branch in the current checkout (Pipeline Track B, stage 2). Keep the spec, code, and verification there so the user can see the work. Use a worktree only when explicitly requested.
 - Vertical slices: settings → store/util → graph node or route → schema → UI → docs. One at a time, repo runnable after each.
 - **No half-wired layers**: never leave a setting nobody reads or a node nobody routes to.
 - Feature-flag by settings default. New behaviour that needs infrastructure (a table, a cache module, a new API key) must degrade to a no-op when its env var is empty — **find an existing optional integration and copy its pattern**. **Local development without cloud access must keep working.**
