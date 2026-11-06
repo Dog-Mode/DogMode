@@ -16,23 +16,19 @@ One paragraph: what will exist when this is done, what explicitly will not. Chec
 
 **Gate:** ambiguity in the *contract* — endpoint shape, streaming event names, storage layout, auth behaviour — is a question for the user **now**, not a guess to be discovered later.
 
-## 2. Isolate in a worktree
+## 2. Branch in the current checkout
 
-Every change — feature, bug fix, doc or rule edit — gets its own worktree and branch, cut from the **remote's** main, at `worktrees/<slug>` in the project root. `<slug>` is snake_case and derived from the feature (match `feat/agent_improvements`, `feat/queues`).
+Every change — feature, bug fix, doc or rule edit — stays in the user's current checkout on a feature branch. Start new tasks from the **remote's** main; continue the current branch for the same task. `<slug>` is snake_case and derived from the feature (match `feat/agent_improvements`, `feat/queues`).
 
 ```bash
+git status --short
 git fetch origin main
-git worktree add -b feat/<slug> worktrees/<slug> origin/main --no-track
+git switch -c feat/<slug> origin/main --no-track
 ```
 
-Then enter it with `EnterWorktree` and `path: "worktrees/<slug>"` (the tool's own `name` form would put it under `.claude/worktrees/` with a different branch name — do not use it). Inside the worktree:
+Preserve existing uncommitted work. If switching would overwrite it, stop and resolve that conflict with the user; never discard it. Keep edits and verification in this checkout, using its existing environment and declared commands. Create a worktree only when the user explicitly requests one.
 
-- `make install` — the worktree has no `.venv`.
-- `.env` is gitignored, so it is absent. If the feature needs live services, `cp ../../.env .env`. Never read or print it.
-- Uncommitted changes in the primary checkout are not carried over, by design.
-- `make run` binds `:8000` and Redis Stack is shared; do not run two worktrees' servers at once. Run `pytest`/searches from inside one worktree — from the primary checkout they would also walk `worktrees/`.
-
-**Gate:** `git branch --show-current` prints `feat/<slug>` **and** `git merge-base HEAD origin/main` equals `git rev-parse origin/main`. Nothing below this step — spec included, since `.claude/specs/` is written inside the worktree — happens before both hold. If `worktrees/<slug>` or the branch already exists, stop and ask rather than reusing it.
+**Gate for a new branch:** `git branch --show-current` prints `feat/<slug>` **and** `git merge-base HEAD origin/main` equals `git rev-parse origin/main`. Create the branch before writing the spec or code. If the intended branch already exists, inspect whether it belongs to this task before continuing; never reset it to reuse its name.
 
 ## 3. Name the analogue
 
@@ -88,4 +84,4 @@ Only after the **entire** implementation is finished and verified, summarise wha
 
 **Do not run `/code-review` or `pr-review` yourself** — not between slices, not before this hand-off. They are suggestions for the user to accept; run them only when asked.
 
-Leave the worktree in place until the PR merges. Afterwards run `make worktree-prune` (dry-run), then `make worktree-prune ARGS=--yes`; it removes only clean worktrees whose branch is merged. It does not delete the remote branch.
+If the user requested a worktree, leave it in place until the PR merges. Remove it only after confirming it is clean and merged; never force removal or delete the remote branch automatically.

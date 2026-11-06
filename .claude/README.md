@@ -63,7 +63,7 @@ These are **not** auto-loaded — read the file when the row's trigger applies:
 
 | Skill | Use it for |
 |---|---|
-| `implementation` | Building a feature end to end in its own worktree cut from the remote's main — the executable form of Pipeline Track B |
+| `implementation` | Building a feature end to end on a branch in the current checkout — the executable form of Pipeline Track B |
 | `grilling` | Adversarially attacking a plan, spec, or diff before committing to it |
 | `pr-review` | Orchestrating a review: delegate correctness to the built-ins, then apply the repo layer |
 | `managing-git` | Branch, stage, commit, recover safely, and add, change, bump or remove service submodules |
@@ -82,9 +82,9 @@ The harness is designed to work unmodified, but three things are worth a pass on
 - **`coding-standards.md`** — it sets which conventions win per microservice, plus Python
   defaults for a service that defines none. Do not rewrite it to one house style: each service's
   style belongs in that service's own `AGENTS.md` "Conventions" section, set by its owner.
-- **Worktrees** — every change (any track, trivial or not) is built in `worktrees/<slug>` from `origin/<default>`. Add
-  `/worktrees/` to `.gitignore` and a prune entry point (this repo: `scripts/prune_worktrees.sh`
-  behind `make worktree-prune`). Adjust the branch prefix to the repo's own convention.
+- **Branches** — every change (any track, trivial or not) stays in the current checkout on a feature
+  branch from `origin/<default>`, so the user can see the edits. Preserve existing work when switching.
+  Use a worktree only when the user explicitly requests one. Match the repo's branch convention.
 - **Anything that turns out to be a stable fact in your repo** (the package manager, whether CI
   gates PRs, the commit convention) is better stated in your `CLAUDE.md` than rediscovered every
   session. The discovery instructions are the safe default, not the optimum.
