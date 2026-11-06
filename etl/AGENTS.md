@@ -14,8 +14,9 @@ The materials domain is split by the approved plan (`docs/planos/pipeline-cadast
 `cadastro-service` (Miqueias) owns materials, requests, PDM and decisions, and imports the seed tables
 below into its own schema; `busca-service` (Yuri) builds its index from the cadastro-service outbox
 events, not from this file. Gateway and Auth import none. The canonical normalization and class
-heuristic move to `cadastro-service` (D9, D18); until the ETL switches to them (plan step 15),
-`normalize.py` and `pdm.py` here are the seed implementation and must not diverge from the service.
+heuristic live in `cadastro-service` (D9, D18): `normalize.py` re-exports `cadastro.normaliza.texto`
+and `pdm.py` delegates the class proposal to `cadastro.normaliza.classe`, so the seed and the service
+never diverge. Change them in the service, not here.
 The vector index is derived, not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
 
 ## Responsibility
@@ -27,15 +28,16 @@ units. Spec: `.claude/specs/etl_materiais.md`.
 
 ## Stack
 
-Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib).
+Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib) · `cadastro-service` as an editable path
+dependency (`../services/cadastro-service`, needs the submodule checked out).
 
 ## Layout
 
 | Path | Role |
 |---|---|
 | `src/etl_materiais/extract.py` | Reads the workbooks as text, adds `fonte_arquivo/aba/linha`, hashes inputs |
-| `src/etl_materiais/normalize.py` | Pure normalizers (text, reference, NCM, unit) returning `(value, rule)` |
-| `src/etl_materiais/pdm.py` | Tidy PDM tables, search text with abbreviation expansion, class proposal |
+| `src/etl_materiais/normalize.py` | Re-exports the canonical normalizers of the cadastro-service |
+| `src/etl_materiais/pdm.py` | Tidy PDM tables; class proposal and search text from the cadastro-service |
 | `src/etl_materiais/transform.py` | Materials and requests: normalized rows, transformation log, flags |
 | `src/etl_materiais/load.py` | Atomic SQLite write (temp file + rename) |
 | `src/etl_materiais/cli.py` | `etl-materiais` entry point |
@@ -44,6 +46,7 @@ Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib).
 ## Commands
 
 ```bash
+git submodule update --init services/cadastro-service   # from the repo root, once
 uv sync
 uv run etl-materiais --input-dir <dir with the 3 xlsx>   # writes data/processed/materiais.sqlite
 uv run python scripts/verify_spec.py                       # 24 spec cases, exit 1 on failure

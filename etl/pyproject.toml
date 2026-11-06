@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "cadastro-service",
     "openpyxl>=3.1",
     "pandas>=2.2",
 ]
@@ -18,3 +19,6 @@ etl-materiais = "etl_materiais.cli:main"
 [build-system]
 requires = ["uv_build>=0.11.29,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.uv.sources]
+cadastro-service = { path = "../services/cadastro-service", editable = true }
