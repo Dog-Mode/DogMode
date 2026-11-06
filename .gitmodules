@@ -1,0 +1,12 @@
+[submodule "services/gateway-service"]
+	path = services/gateway-service
+	url = ../gateway-service.git
+	branch = main
+[submodule "services/worker-service"]
+	path = services/worker-service
+	url = ../worker-service.git
+	branch = main
+[submodule "services/auth-service"]
+	path = services/auth-service
+	url = ../auth-service.git
+	branch = main
