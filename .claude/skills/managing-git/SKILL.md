@@ -42,8 +42,20 @@ git switch -c feat/<slug> origin/main --no-track
 ```
 
 - First push: `git push -u origin feat/<slug>` (only when asked).
-- Create a worktree only when the user explicitly requests one. Remove it only when clean and merged; never use `git worktree remove --force` or remove uncommitted or unpushed work.
+- Create a worktree only when the user explicitly requests one, as a sibling checkout at the workspace root beside the primary repository. Never put it inside the repository or in a `worktrees/` folder.
 - Leave remote branches alone. If the user wants them gone, print `git push origin --delete <branch>` and let them run it.
+
+### Explicitly requested worktrees
+
+From the primary repository root, use `git worktree add -b feat/<slug> ../<repo>-<slug> origin/main --no-track`
+after fetching. For a service submodule, place its worktree at the same workspace root beside the
+parent repository, not under `services/`.
+
+Cleanup is part of finishing the task. Once its changes are merged, inspect
+`git -C <path> status --short --untracked-files=all --ignored` and confirm the branch is contained in
+the fetched remote target branch. If clean and merged, run `git worktree remove <path>` from outside
+the worktree. Never force removal or discard uncommitted or unpushed work. If local files or
+unmerged work prevent cleanup, preserve them and report the obstacle.
 
 ## Staging
 
