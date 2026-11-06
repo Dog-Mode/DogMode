@@ -57,14 +57,14 @@ passos):
 
 | # | Etapa | Executor | O que faz |
 |---|---|---|---|
-| 1 | **CLASSIFICA** | IA | Identifica a família do item a partir do texto livre |
+| 1 | **CLASSIFICA** | IA | Identifica a classe PDM do item a partir do texto livre, ou devolve **SERVICO** ou **FORA_DO_PDM** (ver abaixo) |
 | 2 | **SCHEMA PDM** | Código | Carrega do PDM o schema de atributos da família (obrigatórios e decisivos) |
 | 3 | **BUSCA EXEMPLOS** | Busca no índice (RAG) | Recupera do índice da base registros da mesma família e os coloca no prompt como exemplos |
 | 4 | **EXTRAI JSON** | IA | Converte o pedido num JSON preso ao schema PDM, preservando o texto original |
 | 5 | **NORMALIZA** | Código | Aplica as regras determinísticas de normalização segura |
-| 6 | **ENRIQUECE** | IA + fontes externas | **Só se faltar dado:** busca o valor em fonte externa e devolve **dado + fonte** |
-| 7 | **BUSCA SIMILARES** | Busca semântica no índice | Recupera candidatos no índice vetorial da base |
-| 8 | **DECIDE** | Código | Compara pedido e candidatos atributo a atributo e escolhe uma das quatro saídas |
+| 6 | **ENRIQUECE** | IA + fontes externas | **Só se faltar atributo obrigatório e houver fabricante + código (ou referência padronizada):** consulta as fontes em ordem e devolve **dado + fonte** (ver abaixo) |
+| 7 | **BUSCA SIMILARES** | Busca semântica no índice | Recupera candidatos no índice vetorial da base (para FORA_DO_PDM, também nos pedidos em aberto) |
+| 8 | **DECIDE** | Código | Compara pedido e candidatos atributo a atributo e escolhe uma das cinco saídas |
 
 Saídas do DECIDE:
 
@@ -74,6 +74,62 @@ Saídas do DECIDE:
 | **JÁ EXISTE** | Um único candidato coincide em todos os atributos decisivos, com evidência vinda do pedido ou da base (nenhum atributo decisivo em estado `proposto, aguardando validação`) | Volta ao solicitante com o código existente (laço **ITERA**), sem etapa humana |
 | **POSSÍVEL DUPLICATA** | Há candidato próximo, mas a evidência não basta para afirmar igual nem diferente, **ou** a coincidência depende de atributo decisivo enriquecido (`proposto`) | **Cadastrista** (humana) decide e encaminha para **VALIDAÇÃO** |
 | **ITEM NOVO** | Especificação suficiente, busca feita, nenhum candidato com os mesmos atributos decisivos | **VALIDAÇÃO** |
+| **FORA DO PDM** | O CLASSIFICA devolveu FORA_DO_PDM | Fila "sem PDM" da **cadastrista**, com os similares encontrados |
+
+#### CLASSIFICA: SERVICO e FORA_DO_PDM
+
+Além das classes, o CLASSIFICA tem duas saídas. Nenhuma delas cria item automaticamente.
+
+- **Classes guarda-chuva primeiro.** Antes de concluir "sem PDM", o CLASSIFICA considera **PDM110**
+  (sobressalentes, aba `SUBSTANTIVOS_SOBRESSALENTES`) e **PDM050** (conexões, aba `SUBSTANTIVOS_CONEXOES`).
+  O prompt recebe essas duas listas de substantivos junto com as 44 classes. Ex.: `bucha excentrico
+  britador conico ... flsmidth 1626003064` → PDM110, com NCM pelo equipamento (8474.90.00).
+- **SERVICO** (ex.: `licença de software de CAD por 12 meses`): não é cadastro de material. O pipeline
+  para logo depois do CLASSIFICA, sem passar pelas outras etapas, e devolve ao solicitante pelo mesmo
+  caminho de devolução das outras saídas, com registro.
+- **FORA_DO_PDM** (ex.: cadeira, camisa polo, notebook, toner, café, galão de água, bebedouro, mesa):
+  pula as etapas que dependem do schema (SCHEMA PDM, BUSCA EXEMPLOS, EXTRAI JSON, ENRIQUECE), normaliza
+  o texto, roda a BUSCA SIMILARES **contra a base e contra os pedidos em aberto** (pedidos se repetem:
+  notebook 4×, cadeira 4×) e vai para a fila "sem PDM" da cadastrista.
+- **Na dúvida entre uma classe e FORA_DO_PDM, escolha FORA_DO_PDM.** Nunca force classe por proximidade.
+- Na fila "sem PDM", a cadastrista cadastra com **padrão mínimo** (descrição normalizada, unidade, NCM),
+  marcado **PDM PENDENTE**, ou devolve o pedido. O cadastro mínimo passa pela VALIDAÇÃO, com as regras de
+  código restritas a esse padrão.
+- **Contador por família FORA_DO_PDM:** ao atingir N pedidos da mesma família, o sistema sugere criar
+  classe nova no PDM.
+
+#### ENRIQUECE: gatilho, fontes e aceite
+
+Dispara **só** se faltar atributo obrigatório **e** houver fabricante + código (ou referência
+padronizada). Consulta as fontes nesta ordem e para quando preencher:
+
+1. **Anexo do pedido** (ficha técnica, catálogo do fornecedor).
+2. **PDM** (NCM e unidade da classe).
+3. **A própria base:** outro registro da mesma referência com o atributo preenchido.
+4. **Externas, por classe:**
+   - Rolamentos: catálogos SKF, Schaeffler (FAG), NSK, NTN (sufixo → vedação/folga; medidas) e a norma
+     ISO 15 (medidas pela referência).
+   - Filtros: catálogos Fleetguard, Donaldson, Baldwin, Caterpillar, MANN, Parker/Hydac (fabricante,
+     tipo, medidas, equivalências).
+   - Fixadores: DIN 933/931, ISO 4017/4014 (medidas geométricas).
+   - EPIs: consulta pública de CA do Ministério do Trabalho.
+   - Sobressalentes: catálogo de fabricante de equipamento raramente é público; na prática, vira
+     FALTA INFORMAÇÃO.
+5. **Tabela NCM oficial (Siscomex):** só valida existência e vigência. Não escolhe NCM.
+
+Aceite de dado externo (validação em código):
+- Domínio na **allowlist** (fabricante, norma, distribuidor oficial). Marketplace e fórum são rejeitados.
+- O **part number aparece exatamente** na página.
+- O valor está dentro de **VALORES_PERMITIDOS** do PDM.
+- Grava o rastreio por atributo: código, atributo, valor, fonte, método, status.
+- **Norma não substitui o solicitante:** o que a norma não define (ex.: classe de resistência 8.8/10.9)
+  volta como FALTA INFORMAÇÃO.
+
+Restrição do desafio: **dado de catálogo só vale para os 15 últimos registros** (produtos reais). Nos
+demais, fabricante e código são fictícios e coincidências não valem. Dedução por norma a partir de
+referência padronizada vale para qualquer registro.
+
+**Equivalência entre marcas:** registre o vínculo, nunca junte os códigos (regra 13 do PDM).
 
 Depois da **VALIDAÇÃO**, o material é gravado no **DB + índice vetorial**. Esse índice é o **índice da
 base** que alimenta a BUSCA EXEMPLOS e a BUSCA SIMILARES, então cada item aprovado melhora as próximas
@@ -230,9 +286,8 @@ fatores, fábricas e saldos · quais dos 15 reais têm catálogo público · dup
 gabarito · diferencial a defender no pitch. A aposta inicial são as famílias de alto risco: fixadores,
 válvulas e rolamentos.
 
-Do pipeline de CADASTRO: destino de um
-pedido cuja família não é identificada ou não tem PDM · quais fontes externas o ENRIQUECE consulta ·
-serviço dono do pipeline e contratos M1 ↔ M3.
+Do pipeline de CADASTRO: valor de N no contador FORA_DO_PDM · conteúdo da allowlist de domínios do
+ENRIQUECE · serviço dono do pipeline e contratos M1 ↔ M3.
 
 ## Arquitetura: microserviços em submodules
 

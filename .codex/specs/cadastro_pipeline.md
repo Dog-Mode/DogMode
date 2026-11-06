@@ -9,8 +9,8 @@ independent: ENRIQUECIMENTO is a stage that runs inside CADASTRO and inside SANE
 A requester (*solicitante*) sends a material request through the portal, by e-mail or in a spreadsheet.
 A fixed, code-triggered pipeline classifies it, applies the family's PDM schema, extracts a structured
 JSON, normalizes it, enriches missing data from external sources, retrieves similar materials from the
-base index and decides between four outputs: **FALTA INFORMAÇÃO**, **JÁ EXISTE**, **POSSÍVEL DUPLICATA**
-and **ITEM NOVO**. Approved items are written to the DB and the vector index, which feeds the next
+base index and decides between five outputs: **FALTA INFORMAÇÃO**, **JÁ EXISTE**, **POSSÍVEL DUPLICATA**,
+**ITEM NOVO** and **FORA DO PDM**. A request that is a service (**SERVICO**) is returned to the requester. Approved items are written to the DB and the vector index, which feeds the next
 searches.
 
 Source of truth: the team diagram `docs/diagramas/cadastro_pipeline.png`. Where the diagram and the
@@ -28,7 +28,8 @@ Intake
 
 Stages
 
-- REQ-3 **CLASSIFICA** (AI): proposes the item family from the free text. The family selects the PDM.
+- REQ-3 **CLASSIFICA** (AI): proposes the PDM class from the free text, or returns **SERVICO** or
+  **FORA_DO_PDM** (REQ-22 to REQ-27). The class selects the PDM schema.
 - REQ-4 **SCHEMA PDM** (code): loads the family's attribute schema from the PDM, including which
   attributes are mandatory and which are decisive for identity.
 - REQ-5 **BUSCA EXEMPLOS** (index search, RAG): retrieves records of the same family from the base
@@ -41,14 +42,17 @@ Stages
 - REQ-7 **NORMALIZA** (code): applies the safe-normalization rules from `AGENTS.md`. The original value
   is always kept, each transformation is logged with the rule that justified it, and the normalized
   form is used only to search and compare.
-- REQ-8 **ENRIQUECE** (AI + external sources): runs **only when data is missing**. It returns each
+- REQ-8 **ENRIQUECE** (AI + external sources): runs **only when a mandatory attribute is missing and
+  the request has manufacturer + code (or a standardized reference)**; sources, order and acceptance
+  are in REQ-28 to REQ-33. It returns each
   value together with its source as a full evidence record. An enriched value is `proposto, aguardando
   validação`, never `confirmado`, and is resolved only at VALIDAÇÃO (REQ-17). A source describing a
   neighbouring variant is not used.
 - REQ-9 **BUSCA SIMILARES** (semantic search on the base index): retrieves candidate materials from
-  the vector index. Similarity finds candidates; it never proves identity.
+  the vector index. Similarity finds candidates; it never proves identity. For FORA_DO_PDM it also
+  searches the open requests (REQ-25).
 - REQ-10 **DECIDE** (code): compares the request with each candidate attribute by attribute, using the
-  decisive attributes of the PDM, and picks exactly one output (REQ-11 to REQ-14).
+  decisive attributes of the PDM, and picks exactly one output (REQ-11 to REQ-14, REQ-24).
 
 Outputs
 
@@ -89,6 +93,53 @@ Non-goals
 - REQ-20 (non-goal) Deciding an NCM; the pipeline only flags it for the tax team.
 - REQ-21 (non-goal) Approving substitution between different materials.
 
+Classification outside the PDM
+
+- REQ-22 Before concluding that a request has no PDM class, CLASSIFICA considers the umbrella classes
+  **PDM110** (spare parts, sheet `SUBSTANTIVOS_SOBRESSALENTES`) and **PDM050** (fittings, sheet
+  `SUBSTANTIVOS_CONEXOES`). Both noun lists go into the prompt together with the 44 classes.
+- REQ-23 **SERVICO** (e.g. a 12-month CAD software licence): not a material request. The pipeline stops
+  right after CLASSIFICA, without running the other stages,
+  and returns it to the requester through the same return path as the other outputs, with a record.
+- REQ-24 **FORA_DO_PDM** (e.g. chair, polo shirt, laptop, toner, coffee, water jug, water cooler,
+  desk): skips the schema-bound stages (SCHEMA PDM, BUSCA EXEMPLOS, EXTRAI JSON, ENRIQUECE), normalizes
+  the text, runs BUSCA SIMILARES and ends in output **FORA DO PDM**, which places it in the cadastrista's
+  "sem PDM" queue with the similar items found. Neither SERVICO nor FORA_DO_PDM creates an item
+  automatically.
+- REQ-25 For FORA_DO_PDM, BUSCA SIMILARES searches the base **and the open requests**, since requests
+  repeat (laptop 4×, chair 4×).
+- REQ-26 When in doubt between a class and FORA_DO_PDM, CLASSIFICA picks FORA_DO_PDM. It never forces
+  a class by proximity.
+- REQ-27 From the "sem PDM" queue the cadastrista either registers the item with the **minimum
+  standard** (normalized description, unit, NCM), marked **PDM PENDENTE**, which goes through VALIDAÇÃO
+  with code rules limited to that standard, or returns the request. A counter per FORA_DO_PDM family
+  suggests creating a new PDM class when it reaches N requests (N is configurable; value pending).
+
+Enrichment sources and acceptance
+
+- REQ-28 ENRIQUECE queries sources in this order and stops as soon as the attribute is filled:
+  1. the request attachment (technical sheet, supplier catalogue);
+  2. the PDM (class NCM and unit);
+  3. the base itself (another record of the same reference with the attribute filled);
+  4. external sources per class: bearings → SKF, Schaeffler (FAG), NSK, NTN catalogues (suffix →
+     sealing/clearance; dimensions) and ISO 15 (dimensions from the reference); filters → Fleetguard,
+     Donaldson, Baldwin, Caterpillar, MANN, Parker/Hydac catalogues (manufacturer, type, dimensions,
+     equivalences); fasteners → DIN 933/931, ISO 4017/4014 (geometric dimensions); PPE → the Ministry
+     of Labour public CA lookup; spare parts → equipment-maker catalogues are rarely public, so in
+     practice the result is FALTA INFORMAÇÃO;
+  5. the official NCM table (Siscomex), only to check that a code exists and is in force. It never
+     picks an NCM.
+- REQ-29 External data is accepted only when code checks pass: the domain is on the allowlist
+  (manufacturer, standard body, official distributor; marketplaces and forums are rejected), the part
+  number appears exactly on the page, and the value is within the PDM `VALORES_PERMITIDOS`.
+- REQ-30 Each accepted value is traced per attribute: code, attribute, value, source, method, status.
+- REQ-31 A standard never replaces the requester: what the standard does not define (e.g. strength
+  class 8.8/10.9) returns as FALTA INFORMAÇÃO.
+- REQ-32 Catalogue data is valid only for the **last 15 records** of the base (real products). In the
+  others, manufacturer and code are fictitious and coincidences are not accepted. Deduction from a
+  standard via a standardized reference is valid for any record.
+- REQ-33 Equivalence between brands is recorded as a link; the codes are never merged (PDM rule 13).
+
 ## Interface
 
 Not defined yet. The owning service, the HTTP contract with the gateway (M1 ↔ M3), the stack and the
@@ -97,33 +148,39 @@ between stages:
 
 | Stage | Input | Output |
 |---|---|---|
-| CLASSIFICA | request text + channel | proposed family |
+| CLASSIFICA | request text + channel, 44 classes, PDM110/PDM050 noun lists | proposed class, SERVICO or FORA_DO_PDM |
 | SCHEMA PDM | family | attribute schema (mandatory, decisive) |
 | BUSCA EXEMPLOS | family, request text | example records |
 | EXTRAI JSON | request text, schema, examples | attribute JSON with state and original text |
 | NORMALIZA | attribute JSON | normalized values + transformation log |
-| ENRIQUECE | attributes still missing | value + evidence record per attribute |
+| ENRIQUECE | missing mandatory attributes, manufacturer + code or standardized reference | value + trace per attribute (code, attribute, value, source, method, status) |
 | BUSCA SIMILARES | normalized specification | candidate list |
 | DECIDE | specification, candidates, schema | output + per-attribute comparison + question (when FALTA INFORMAÇÃO) |
 
 ## Behaviour
 
 Happy path: intake → CLASSIFICA → SCHEMA PDM → BUSCA EXEMPLOS → EXTRAI JSON → NORMALIZA → ENRIQUECE
-(if data is missing) → BUSCA SIMILARES → DECIDE → one of the four outputs → record (REQ-18).
+(if a mandatory attribute is missing and there is manufacturer + code) → BUSCA SIMILARES → DECIDE → one
+of the five outputs → record (REQ-18).
 
+- SERVICO: stops after CLASSIFICA and returns to the requester (REQ-23).
+- FORA_DO_PDM: CLASSIFICA → NORMALIZA → BUSCA SIMILARES (base + open requests) → DECIDE → FORA DO PDM →
+  cadastrista "sem PDM" queue → minimum standard marked PDM PENDENTE → VALIDAÇÃO, or returned (REQ-24
+  to REQ-27).
 - FALTA INFORMAÇÃO and JÁ EXISTE return to the requester (ITERA).
 - POSSÍVEL DUPLICATA → cadastrista → VALIDAÇÃO → DB + vector index.
 - ITEM NOVO → VALIDAÇÃO → DB + vector index.
-- External source unavailable in ENRIQUECE: the attribute stays `não encontrado` and DECIDE runs with
-  what it has.
+- External source unavailable in ENRIQUECE, or every source fails the acceptance checks (REQ-29): the
+  attribute stays `não encontrado` and DECIDE runs with what it has.
 - Index unavailable: the pipeline degrades and records the gap; it never outputs ITEM NOVO without a
   completed search (REQ-14).
 
 - VALIDAÇÃO: code rules first, then cadastrista approval (REQ-17). Rejected proposed values return to
   `não encontrado`, with the rejection recorded.
 
-Open points (from the diagram, not decided yet): where a request goes when the family is not
-identified or has no PDM; which external sources ENRIQUECE reads.
+Open points (not decided yet): the value of N for the FORA_DO_PDM counter (REQ-27); the contents of
+the ENRIQUECE domain allowlist (REQ-29). The team diagram does not show the FORA DO PDM output or the
+SERVICO return yet.
 
 ## Test Cases
 
@@ -144,3 +201,17 @@ identified or has no PDM; which external sources ENRIQUECE reads.
   POSSÍVEL DUPLICATA, never JÁ EXISTE.
 - TC-10 (REQ-17): ITEM NOVO with an enriched value → code rules pass → the value stays `proposto`
   until the cadastrista approves; after approval it is `confirmado` with approver and date.
+- TC-11 (REQ-22): `bucha excentrico britador conico ... flsmidth 1626003064` → PDM110, NCM by the
+  equipment (8474.90.00), never FORA_DO_PDM.
+- TC-12 (REQ-23): `licença de software de CAD por 12 meses` → SERVICO, returned to the requester, no
+  item created.
+- TC-13 (REQ-24, REQ-25): a laptop request → FORA DO PDM in the "sem PDM" queue, listing the other open
+  laptop requests as similar items.
+- TC-14 (REQ-26): a request between a class and FORA_DO_PDM with no clear class → FORA_DO_PDM.
+- TC-15 (REQ-29): a value found only on a marketplace page, or on a page where the part number does not
+  appear exactly → rejected; the attribute stays `não encontrado`.
+- TC-16 (REQ-31): hex bolt with `DIN 933` and no class → geometric dimensions inferred from the
+  standard; strength class → FALTA INFORMAÇÃO.
+- TC-17 (REQ-32): a fictitious record (not among the last 15) whose code coincides with a real catalogue
+  part → catalogue data not accepted.
+- TC-18 (REQ-33): equivalent filters from two brands → link recorded, codes kept separate.
