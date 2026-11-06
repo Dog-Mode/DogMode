@@ -6,3 +6,38 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  # Shared PostgreSQL instance, one schema and one role per service (plan D1). No published port:
+  # only services on the Compose network reach it.
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg17
+    environment:
+      POSTGRES_DB: dogmode
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      CADASTRO_DB_PASSWORD: ${CADASTRO_DB_PASSWORD:-}
+      BUSCA_DB_PASSWORD: ${BUSCA_DB_PASSWORD:-}
+    volumes:
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dogmode"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Internal only (plan D14/D19): no published port; the gateway is the single entry point and
+  # every request must carry X-Internal-Token.
+  cadastro:
+    build: ./services/cadastro-service
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      CADASTRO_BIND_ADDR: 0.0.0.0:8000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
