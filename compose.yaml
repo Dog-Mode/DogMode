@@ -1,0 +1,8 @@
+services:
+  gateway:
+    build: ./services/gateway-service
+    environment:
+      GATEWAY_BIND_ADDR: 0.0.0.0:8080
+      RUST_LOG: ${RUST_LOG:-info}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"

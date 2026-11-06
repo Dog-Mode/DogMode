@@ -28,6 +28,9 @@ git switch -c feat/<slug> origin/main --no-track
 
 Preserve existing uncommitted work. If switching would overwrite it, stop and resolve that conflict with the user; never discard it. Keep edits and verification in this checkout, using its existing environment and declared commands. Create a worktree only when the user explicitly requests one.
 
+When requested, put the worktree beside the primary repository at the workspace root, never inside
+the repository or in a `worktrees/` folder. Follow the `managing-git` skill's worktree procedure.
+
 **Gate for a new branch:** `git branch --show-current` prints `feat/<slug>` **and** `git merge-base HEAD origin/main` equals `git rev-parse origin/main`. Create the branch before writing the spec or code. If the intended branch already exists, inspect whether it belongs to this task before continuing; never reset it to reuse its name.
 
 ## 3. Name the analogue
@@ -84,4 +87,7 @@ Only after the **entire** implementation is finished and verified, summarise wha
 
 **Do not run `/code-review` or `pr-review` yourself** — not between slices, not before this hand-off. They are suggestions for the user to accept; run them only when asked.
 
-If the user requested a worktree, leave it in place until the PR merges. Remove it only after confirming it is clean and merged; never force removal or delete the remote branch automatically.
+If the user requested a worktree, remove it as part of finishing the task once the changes are merged.
+Follow the `managing-git` cleanup checks, including untracked and ignored files. Never force removal,
+discard uncommitted or unpushed work, or delete the remote branch automatically. Report any obstacle
+that prevents cleanup instead of silently leaving the worktree behind.

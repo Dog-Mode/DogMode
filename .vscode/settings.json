@@ -1,0 +1,5 @@
+{
+  "rust-analyzer.linkedProjects": [
+    "services/gateway-service/Cargo.toml"
+  ]
+}

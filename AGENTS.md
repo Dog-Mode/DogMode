@@ -213,17 +213,22 @@ o ponteiro.
 
 ### Rodar o sistema
 
-O comando previsto é `docker compose up --build` no raiz, com build a partir de
-`services/<servico>/`, broker de eventos e gateway. Ainda não há `compose.yaml`: os repositórios
-adicionados abaixo ainda não disponibilizam o sistema integrado (gateway e Auth têm scaffolds). A integração depende dos Dockerfiles,
-healthchecks, contratos e configurações dos serviços. Cada serviço também deverá subir sozinho,
-configurado só por variáveis de ambiente.
+`docker compose up --build` no raiz sobe o gateway Actix em `http://127.0.0.1:8080`.
+`GET /health` retorna `{"status":"ok"}` sem depender de Auth, worker ou banco. Para encerrar,
+use `docker compose down`. A configuração do gateway está em `services/gateway-service/AGENTS.md`.
+As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta publicada no host
+(padrão `8080`) e `RUST_LOG` ajusta o log (padrão `info`). Se a porta estiver ocupada, use, por exemplo,
+`GATEWAY_PORT=18080 docker compose up --build`.
+
+O Compose atual contém apenas o gateway. Auth, worker e broker serão integrados quando houver
+implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
+implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Repositórios adicionados como submódulos
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo; Actix Web previsto | API Gateway, validação de identidade em integração com Auth e comunicação entre microsserviços | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `worker-service` · M3 | Miqueias + Yuri | TBD | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
@@ -285,8 +290,8 @@ Diagrama editável: [arquitetura do time](docs/diagrams/team-architecture.drawio
 Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
 acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
 limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
-dos donos dos dois lados antes de implementar. Ainda não há runtime integrado, Compose no raiz ou validação de integração:
-esta documentação registra a arquitetura pretendida, não funcionalidades entregues.
+dos donos dos dois lados antes de implementar. O Compose no raiz executa o gateway; os fluxos completos com Auth e worker ainda não foram
+integrados. Os fluxos acima descrevem a arquitetura pretendida, não funcionalidades entregues.
 
 ### Ferramentas compartilhadas
 

@@ -84,7 +84,10 @@ The harness is designed to work unmodified, but three things are worth a pass on
   style belongs in that service's own `AGENTS.md` "Conventions" section, set by its owner.
 - **Branches** — every change (any track, trivial or not) stays in the current checkout on a feature
   branch from `origin/<default>`, so the user can see the edits. Preserve existing work when switching.
-  Use a worktree only when the user explicitly requests one. Match the repo's branch convention.
+  Use a worktree only when the user explicitly requests one: create a sibling checkout at the workspace
+  root (e.g. `../dogmode-<slug>`), never inside the repo or a `worktrees/` folder. Remove it when the task
+  is finished and its changes are merged, after checking for local files and unpushed work.
+  Match the repo's branch convention.
 - **Anything that turns out to be a stable fact in your repo** (the package manager, whether CI
   gates PRs, the commit convention) is better stated in your `CLAUDE.md` than rediscovered every
   session. The discovery instructions are the safe default, not the optimum.
