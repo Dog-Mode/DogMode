@@ -223,41 +223,41 @@ de ambiente.
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `gateway-service` | Matheus | Rust · Actix Web · Cargo | Entrada do cliente web, autenticação e roteamento para os serviços; implementação pendente | TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` | Matheus | Rust · Actix Web · Cargo | API Gateway e comunicação entre microsserviços (M1); integra a autenticação de M2; implementação pendente | TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 
 Submodule em `services/gateway-service/`. Dono, stack e estado da implementação estão documentados em
 [`services/gateway-service/AGENTS.md`](services/gateway-service/AGENTS.md).
 
-### Divisão em serviços (proposta em discussão)
+### Divisão de responsabilidades — decisão do time
 
-> **A divisão abaixo é uma sugestão para o time discutir, não uma decisão.** Em discussão estão quais
-> serviços existem, o que cada um faz e de quais dados é dono. A arquitetura em microserviços e as regras
-> de `rules/architecture.md` já estão decididas. Não crie os repos destes serviços antes de o time
-> confirmar a divisão. Quando o time decidir, esta seção é reescrita com o que foi fechado e este aviso
-> sai.
+Decisão confirmada em 2026-11-06. O time trabalha em duas duplas, com apoio mútuo dentro de cada turma.
 
-Somos 4 pessoas. A sugestão é ter 3 serviços de domínio e o cliente web, um por pessoa. Donos e stacks
-ainda a definir.
+| Turma | Pessoa | Módulo | Responsabilidade |
+|---|---|---|---|
+| Engenharia | Bolívia | M1 | API Gateway e comunicação entre microsserviços |
+| Engenharia | Iran | M2 | Auth e CI/CD |
+| IA | Miqueias | M3 | Agent de escrita (`POST`, `PUT`, `DELETE`), guardrails, tool de consulta ao banco de dados e trigger via API |
+| IA | Yuri | M3 | Agent de leitura (`GET`), guardrails e RAG |
 
-| Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
-|---|---|---|---|---|---|
-| `catalogo` | a definir | a definir | Dado mestre: materiais com atributos, estado e evidência, situação (ativo, bloqueado, "usar X"), histórico e propostas de alteração com aprovação. Também é dono do PDM (famílias, atributos decisivos, valores aceitos, unidades, NCM por família), da normalização (implementação única, exposta por API) e do enriquecimento por fontes | Materiais, histórico, propostas, PDM, fontes e evidências | a criar |
-| `identificacao` | a definir | a definir | Núcleo da decisão: candidatos, comparação atributo a atributo e recomendação REUTILIZAR, PROPOR NOVO ou ESCLARECER. Em lote, propõe grupos de duplicidade (saneamento) | Índice de busca próprio, carregado pela API do `catalogo` e mantido pelos eventos dele | a criar |
-| `solicitacoes` | a definir | a definir | O pedido: texto original, interpretação (LLM), perguntas e respostas ("não sei") e decisão da analista. Orquestra o fluxo | Pedidos, perguntas, decisões | a criar |
-| `web` | a definir | a definir | Cliente, não serviço de domínio: telas do Rafael, da Camila e da Fernanda. Fala só com o gateway | Nenhum | a criar |
+- **Engenharia:** Bolívia e Iran se ajudam em arquitetura e engenharia de software.
+- **IA:** Miqueias e Yuri se ajudam no banco de dados e nos agents. A tool de consulta de Miqueias
+  também atende à investigação necessária antes de uma operação de escrita.
 
-Fluxo de um pedido:
-1. O `web` manda o texto livre, pelo gateway, para `solicitacoes`.
-2. `solicitacoes` interpreta o texto e normaliza cada valor pela API do `catalogo`.
-3. `solicitacoes` pede a análise à `identificacao` (`POST /analises`): candidatos, comparação, lacunas e
-   recomendação. Uma lacuna que uma fonte resolve vai ao enriquecimento do `catalogo`, que devolve um
-   valor **proposto**, com evidência.
-4. ESCLARECER gera uma pergunta ao solicitante, e a resposta volta ao passo 2.
-5. A analista decide. PROPOR NOVO vira proposta no `catalogo`. Aprovada, o catálogo cria o material e
-   publica `material.criado`, e a `identificacao` atualiza o índice.
+Esta é a divisão aprovada de trabalho. Miqueias e Yuri estão ambos em M3; a decisão não estabelece
+dois microsserviços separados para esses agents. Os limites dos serviços, a propriedade dos dados
+e o mapeamento completo de módulos para repositórios ainda precisam ser definidos pelo time.
 
-Saneamento: a `identificacao` roda em lote e abre propostas de consolidação no `catalogo`. Só uma pessoa
-aprova, e a proposta aprovada sai como exportação para o ERP, sem executar nada lá.
+**Coordenação entre responsáveis:**
+- **M1 ↔ M2:** Iran define a autenticação; Bolívia integra sua verificação no gateway. Cada serviço
+  mantém as próprias verificações de autorização. O contrato de identidade é acordado pelos dois.
+- **M1 ↔ M3:** acordar contratos de entrada e saída, acionamento dos agents e tratamento de falhas.
+- **Dentro de M3:** alinhar leitura, escrita, guardrails, fontes do RAG e acesso aos dados. A divisão
+  de trabalho não autoriza compartilhar bancos entre serviços nem executar alterações que exigem
+  aprovação humana sem essa aprovação.
+
+Permanecem em aberto: contratos HTTP e de eventos, fronteiras de persistência, importação das tabelas
+do ETL, localização da normalização compartilhada, stacks de M2/M3 e responsabilidade pelo cliente web.
+As regras de identidade, evidência, aprovação humana e limites do MVP continuam valendo integralmente.
 
 ### Ferramentas compartilhadas
 
@@ -267,7 +267,7 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele, e nenhum serviço lê o SQLite em runtime. O mapa de qual serviço importa cada tabela, em `etl/AGENTS.md`, segue a divisão proposta. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial**: cada serviço importa para o próprio banco só as tabelas que são dele, e nenhum serviço lê o SQLite em runtime. As tabelas estão em `etl/AGENTS.md`; seus serviços importadores ainda serão definidos com M3. |
 
 ## Regras de trabalho
 

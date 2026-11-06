@@ -10,9 +10,9 @@ Shared: anyone on the team can change it through a PR. The SQLite is a seed, not
 the file at runtime. A schema change needs agreement from the owners of the services that import the
 affected tables.
 
-Which service imports which table follows the service split, which is still a proposal under team
-discussion (root `AGENTS.md`). In that proposal, normalization moves to `catalogo`'s API as its single
-implementation, with `normalize.py` as the reference until then.
+The agreed team responsibilities live in the root `AGENTS.md`. Miqueias and Yuri (M3) coordinate
+database and agent work. The service importing each table and the placement of shared normalization
+are still undecided; `normalize.py` remains the ETL's normalization implementation.
 
 ## Responsibility
 
@@ -50,18 +50,20 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 ## Contract exposed (SQLite)
 
-| Table | Content | Imported by (proposed split) |
-|---|---|---|
-| `etl_execucao` | run id, timestamps, SHA-256 per input file | `catalogo` and `solicitacoes`, as provenance of their import |
-| `raw_material` | material source rows verbatim + source location | `catalogo` |
-| `raw_pedido` | request source rows verbatim + source location | `solicitacoes` |
-| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `catalogo` |
-| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `catalogo` |
-| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `solicitacoes` |
-| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | rows with `entidade = MATERIAL` → `catalogo`; `PEDIDO` → `solicitacoes` |
-| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | same split by `entidade` |
+| Table | Content |
+|---|---|
+| `etl_execucao` | run id, timestamps, SHA-256 per input file |
+| `raw_material` | material source rows verbatim + source location |
+| `raw_pedido` | request source rows verbatim + source location |
+| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly |
+| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` |
+| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) |
+| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule |
+| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` |
 
-In the proposed split, `identificacao` imports nothing from here: it builds its index from `catalogo`'s API.
+Import ownership is TBD for every table. Define it with M3 and the affected service owners before
+implementing loaders, preserving provenance and the `MATERIAL`/`PEDIDO` distinction in transformation
+and defect records. This does not change the SQLite schema or authorize runtime access to the seed.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,
 `UNIDADE_AUSENTE`, `UNIDADE_EMBALAGEM_SEM_FATOR`, `UNIDADE_FORA_PDM`, `UNIDADE_DIVERGENTE_CLASSE`,
