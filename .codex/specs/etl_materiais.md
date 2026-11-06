@@ -15,7 +15,7 @@ Delivered in two slices:
 - **Slice 2 (next):** attribute extraction (state + evidence per attribute) for fasteners
   (PDM001–003), ball valves (PDM040), deep-groove ball bearings (PDM020) and filters (PDM100).
 
-Out of scope: matching / REUTILIZAR-PROPOR NOVO-ESCLARECER decision, UI, lookup against the official
+Out of scope: matching / the CADASTRO decision (see `cadastro_pipeline.md`), UI, lookup against the official
 NCM table (not provided; NCM validity is checked only for format and class compatibility), any write
 back to the source spreadsheets.
 

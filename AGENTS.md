@@ -36,22 +36,67 @@ fique registrada**. Até os dados chegarem, todo exemplo além do briefing é il
 
 ## Recorte do MVP
 
-Ajudar o **analista de cadastro** a decidir, para cada pedido, entre três saídas:
+A solução tem três frentes. Elas não são paralelas nem independentes: **ENRIQUECIMENTO** é uma etapa
+que roda dentro de CADASTRO e também dentro de SANEAMENTO.
 
-| Saída | Quando |
-|---|---|
-| **REUTILIZAR** | Mesmo material identificado com evidência suficiente. O analista confirma o código. |
-| **PROPOR NOVO** | Especificação suficiente, busca feita, nenhum cadastro do mesmo material. |
-| **ESCLARECER** | Falta atributo decisivo, há ambiguidade ou conflito. Gera pergunta objetiva ao solicitante. |
+| Frente | O que faz | Estado |
+|---|---|---|
+| **CADASTRO** | Recebe um pedido de material e decide se ele já existe, se é duplicata possível, se é item novo ou se falta informação | **Foco atual** |
+| **SANEAMENTO** | Aplica o mesmo motor a uma amostra da base e gera **propostas** de saneamento (ex.: consolidar as 3 válvulas, sinalizar o NCM da porca) | Depois de CADASTRO |
+| **ENRIQUECIMENTO** | Completa atributos faltantes a partir de fontes externas, sempre com a fonte registrada | Etapa usada pelas outras duas |
 
-Fluxo: interpretar o pedido (preservando o original) → aplicar o PDM da família → buscar candidatos
-(texto + sinônimos + abreviações + referência de fabricante) → comparar atributo a atributo → decidir →
-registrar decisão, evidências e responsável. A resposta do solicitante volta ao início como complemento.
-Toda saída, inclusive a pergunta, fica registrada.
+### CADASTRO — pipeline
 
-Construir: entrada do pedido, comparação lado a lado, indicação de lacunas, fonte por atributo,
-registro e exportação da proposta. O mesmo motor aplicado a uma amostra da base gera **propostas** de
-saneamento (ex.: consolidar as 3 válvulas, sinalizar o NCM da porca).
+Diagrama de referência: [`docs/diagramas/cadastro_pipeline.png`](docs/diagramas/cadastro_pipeline.png).
+Especificação: `.claude/specs/cadastro_pipeline.md` (cópia idêntica em `.codex/specs/`). Onde o diagrama e
+o restante deste briefing divergirem, vale o diagrama.
+
+O **solicitante** envia o pedido por **portal**, **e-mail** ou **planilha**. Os três canais entram num
+pipeline único, **disparado por código** (sequência fixa de etapas, não um agente que escolhe os próprios
+passos):
+
+| # | Etapa | Executor | O que faz |
+|---|---|---|---|
+| 1 | **CLASSIFICA** | IA | Identifica a família do item a partir do texto livre |
+| 2 | **SCHEMA PDM** | Código | Carrega do PDM o schema de atributos da família (obrigatórios e decisivos) |
+| 3 | **BUSCA EXEMPLOS** | Busca no índice (RAG) | Recupera do índice da base registros da mesma família e os coloca no prompt como exemplos |
+| 4 | **EXTRAI JSON** | IA | Converte o pedido num JSON preso ao schema PDM, preservando o texto original |
+| 5 | **NORMALIZA** | Código | Aplica as regras determinísticas de normalização segura |
+| 6 | **ENRIQUECE** | IA + fontes externas | **Só se faltar dado:** busca o valor em fonte externa e devolve **dado + fonte** |
+| 7 | **BUSCA SIMILARES** | Busca semântica no índice | Recupera candidatos no índice vetorial da base |
+| 8 | **DECIDE** | Código | Compara pedido e candidatos atributo a atributo e escolhe uma das quatro saídas |
+
+Saídas do DECIDE:
+
+| Saída | Quando | Destino |
+|---|---|---|
+| **FALTA INFORMAÇÃO** | Falta atributo decisivo no pedido, há ambiguidade ou conflito | Volta ao solicitante com pergunta objetiva (laço **ITERA**) |
+| **JÁ EXISTE** | Um único candidato coincide em todos os atributos decisivos, com evidência vinda do pedido ou da base (nenhum atributo decisivo em estado `proposto, aguardando validação`) | Volta ao solicitante com o código existente (laço **ITERA**), sem etapa humana |
+| **POSSÍVEL DUPLICATA** | Há candidato próximo, mas a evidência não basta para afirmar igual nem diferente, **ou** a coincidência depende de atributo decisivo enriquecido (`proposto`) | **Cadastrista** (humana) decide e encaminha para **VALIDAÇÃO** |
+| **ITEM NOVO** | Especificação suficiente, busca feita, nenhum candidato com os mesmos atributos decisivos | **VALIDAÇÃO** |
+
+Depois da **VALIDAÇÃO**, o material é gravado no **DB + índice vetorial**. Esse índice é o **índice da
+base** que alimenta a BUSCA EXEMPLOS e a BUSCA SIMILARES, então cada item aprovado melhora as próximas
+buscas. Nada é gravado na base sem passar pela VALIDAÇÃO.
+
+A **VALIDAÇÃO** tem duas camadas, nesta ordem:
+1. **Regras de código:** atributos obrigatórios da família, formato da descrição, consistência família ×
+   NCM e conversão de unidade só com fator cadastrado. Falha de regra é mostrada à cadastrista com o
+   motivo; ela corrige com fonte ou devolve ao solicitante.
+2. **Aprovação da cadastrista:** confirma ou rejeita cada valor `proposto, aguardando validação` (em
+   especial os enriquecidos) e aprova a gravação. A aprovação preenche aprovador e data no registro de
+   evidência de cada atributo; só então o valor passa a `confirmado`.
+
+Um valor enriquecido só é resolvido na VALIDAÇÃO. Por isso o DECIDE nunca conclui **JÁ EXISTE** apoiado
+em atributo decisivo `proposto`: o caso vai para POSSÍVEL DUPLICATA. Atributo enriquecido não decisivo
+não bloqueia a decisão.
+
+No laço **ITERA**, a resposta do solicitante volta ao início do pipeline como **complemento** do pedido
+original, com o contexto preservado, e o solicitante pode responder "não sei". Toda saída, inclusive a
+pergunta, fica registrada com decisão, evidências e responsável.
+
+Construir: entrada do pedido pelos três canais, comparação lado a lado, indicação de lacunas, fonte por
+atributo, registro e exportação da decisão.
 
 **Fora do MVP:** executar consolidação no ERP · decidir NCM sem o fiscal · aprovar substituição entre
 materiais diferentes · dimensionar estoque ou prever demanda. Extensão opcional: consulta de
@@ -132,9 +177,10 @@ a tratar e aprovador/status. Não executa migração.
 
 | Quem | Faz |
 |---|---|
-| IA | Interpreta texto livre, sugere família, recupera candidatos, extrai de catálogos, redige pergunta, explica diferenças |
-| Regras | Conversão com fator cadastrado, obrigatoriedade por família, formato, consistência família × NCM |
-| Pessoas | Consolidar códigos, aprovar substituição, alterar NCM, gravar atributo que muda a identidade |
+| IA | Classifica a família, extrai o JSON do texto livre, enriquece a partir de fontes externas, redige pergunta, explica diferenças |
+| Busca no índice | Recupera exemplos para o prompt (RAG) e candidatos similares (busca semântica) |
+| Regras | Carrega o schema PDM, normaliza, decide a saída comparando atributos decisivos, conversão com fator cadastrado, obrigatoriedade por família, formato, consistência família × NCM |
+| Pessoas | Cadastrista resolve possível duplicata e aprova na VALIDAÇÃO os valores propostos, consolidar códigos, aprovar substituição, alterar NCM, gravar atributo que muda a identidade |
 
 Confiança declarada pelo modelo **não** é probabilidade calibrada. Caso inconclusivo é encaminhado, nunca
 preenchido por suposição. Priorize a revisão humana por risco e benefício, para não criar um novo
@@ -152,13 +198,14 @@ gargalo.
 
 ## Roteiro da demo
 
-1. **Reutilizar:** `valv esf 2 aisi 316 npt` encontra o código existente.
-2. **Esclarecer:** parafuso sem classe gera pergunta, não devolução.
+1. **Já existe:** `valv esf 2 aisi 316 npt` encontra o código existente.
+2. **Falta informação:** parafuso sem classe gera pergunta, não devolução.
 3. **Enriquecer:** `6206-2RSH` ganha Ø int. 30 mm e Ø ext. 62 mm do catálogo SKF, com fonte visível.
 4. **Separar:** M12×50 sem classe não é unido a 8.8 nem a 10.9.
 5. **Sanear:** o motor propõe consolidar as 3 válvulas e sinaliza o NCM da porca.
 
-Mostre também um caso em que o sistema **não consegue concluir** e pede ajuda.
+Mostre também um caso em que o sistema **não consegue concluir** e pede ajuda (**possível duplicata**
+encaminhada à cadastrista).
 
 ## Avaliação
 
@@ -182,6 +229,10 @@ defeito · famílias cobertas pelo PDM e atributos obrigatórios · formatos dos
 fatores, fábricas e saldos · quais dos 15 reais têm catálogo público · duplicidades conhecidas para o
 gabarito · diferencial a defender no pitch. A aposta inicial são as famílias de alto risco: fixadores,
 válvulas e rolamentos.
+
+Do pipeline de CADASTRO: destino de um
+pedido cuja família não é identificada ou não tem PDM · quais fontes externas o ENRIQUECE consulta ·
+serviço dono do pipeline e contratos M1 ↔ M3.
 
 ## Arquitetura: microserviços em submodules
 
