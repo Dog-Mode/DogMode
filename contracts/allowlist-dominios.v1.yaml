@@ -1,0 +1,35 @@
+# Domains accepted as external sources for enrichment (plan D11, D16).
+# The busca-service (Enriquece) applies it; the cadastro-service checks it again (rule V-17).
+# A source host is accepted when it equals a listed domain or is a subdomain of it.
+# Only domains confirmed on the official site enter the list (plan D21). Changes need Miqueias and Yuri.
+versao: 1
+dominios:
+  - dominio: nsk.com
+    fonte: NSK (rolamentos)
+    confirmado_em: "2026-11-06"
+  - dominio: schaeffler.com
+    fonte: Schaeffler / FAG (rolamentos)
+    confirmado_em: "2026-11-06"
+  - dominio: donaldson.com
+    fonte: Donaldson (filtros)
+    confirmado_em: "2026-11-06"
+  - dominio: mann-hummel.com
+    fonte: MANN+HUMMEL (filtros)
+    confirmado_em: "2026-11-06"
+  - dominio: mann-filter.com
+    fonte: MANN-FILTER, marca MANN+HUMMEL (filtros)
+    confirmado_em: "2026-11-06"
+  - dominio: hydac.com
+    fonte: HYDAC (filtros)
+    confirmado_em: "2026-11-06"
+# Not included until a person confirms the official domain (the automated check could not read
+# the official page: 403, timeout or empty body).
+pendentes:
+  - SKF
+  - NTN
+  - Cummins Filtration / Fleetguard (hoje Atmus)
+  - Baldwin
+  - Caterpillar
+  - Parker
+  - Consulta de CA (Ministério do Trabalho)
+  - Portal Único Siscomex

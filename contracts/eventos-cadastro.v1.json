@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eventos-cadastro.v1",
+  "title": "Evento do outbox do cadastro-service",
+  "description": "Lido pelo busca-service por polling na API: GET /v1/eventos?status=pendente&limite=N e POST /v1/eventos/{evento_id}/ack (papel servico, X-Service-Name: busca-service, X-Internal-Token). Entrega pelo menos uma vez: consumidor idempotente por (chave, versao).",
+  "type": "object",
+  "required": [
+    "evento_id",
+    "tipo",
+    "ocorrido_em",
+    "chave",
+    "versao",
+    "dados"
+  ],
+  "properties": {
+    "evento_id": {
+      "type": "integer",
+      "description": "Sequencial, só cresce"
+    },
+    "tipo": {
+      "enum": [
+        "material.criado",
+        "material.atualizado",
+        "material.bloqueado",
+        "pedido.aberto",
+        "pedido.encerrado"
+      ]
+    },
+    "ocorrido_em": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "chave": {
+      "type": "string",
+      "description": "CODIGO_MATERIAL ou ID_PEDIDO"
+    },
+    "versao": {
+      "type": "integer"
+    },
+    "dados": {
+      "type": "object",
+      "description": "Estado completo após a mudança (não é diff)",
+      "properties": {
+        "id_pdm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "codigo_ativo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "descricao_padrao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "texto_normalizado": {
+          "type": "string"
+        },
+        "fabricante": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referencia_fabricante": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "familia_fora_pdm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "atributos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "atributo": {
+                "type": "string"
+              },
+              "valor_normalizado": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "estado": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

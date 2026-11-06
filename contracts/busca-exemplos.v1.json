@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "busca-exemplos.v1",
+  "title": "POST {BUSCA_SERVICE_URL}/v1/busca/exemplos",
+  "description": "RAG da etapa BUSCA EXEMPLOS. excluir_chaves recebe o conjunto reservado da avaliação (REQ-5).",
+  "$defs": {
+    "requisicao": {
+      "type": "object",
+      "required": [
+        "id_pdm",
+        "texto_normalizado"
+      ],
+      "properties": {
+        "id_pdm": {
+          "type": "string"
+        },
+        "texto_normalizado": {
+          "type": "string"
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 3
+        },
+        "excluir_chaves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resposta": {
+      "type": "object",
+      "required": [
+        "exemplos"
+      ],
+      "properties": {
+        "exemplos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "codigo",
+              "descricao_padrao"
+            ],
+            "properties": {
+              "codigo": {
+                "type": "string"
+              },
+              "descricao_padrao": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
