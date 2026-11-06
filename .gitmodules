@@ -1,0 +1,4 @@
+[submodule "services/gateway-service"]
+	path = services/gateway-service
+	url = ../gateway-service.git
+	branch = main

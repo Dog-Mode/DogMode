@@ -213,9 +213,20 @@ o ponteiro.
 
 ### Rodar o sistema
 
-`docker compose up --build` no raiz sobe os serviços (build a partir de `services/<servico>/`), o broker
-de eventos e o gateway. O `compose.yaml` é criado junto com o primeiro serviço. Cada serviço também sobe
-sozinho, configurado só por variáveis de ambiente.
+Ainda não há gateway HTTP nem `compose.yaml`: o `gateway-service` contém a documentação inicial e o
+scaffold padrão do Cargo. A integração Compose entra com a implementação do primeiro serviço. Nesse momento,
+`docker compose up --build` no raiz deverá subir os serviços (build a partir de `services/<servico>/`),
+o broker de eventos e o gateway. Cada serviço também deverá subir sozinho, configurado só por variáveis
+de ambiente.
+
+### Serviços confirmados
+
+| Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
+|---|---|---|---|---|---|
+| `gateway-service` | Matheus | Rust · Actix Web · Cargo | Entrada do cliente web, autenticação e roteamento para os serviços; implementação pendente | TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+
+Submodule em `services/gateway-service/`. Dono, stack e estado da implementação estão documentados em
+[`services/gateway-service/AGENTS.md`](services/gateway-service/AGENTS.md).
 
 ### Divisão em serviços (proposta em discussão)
 
