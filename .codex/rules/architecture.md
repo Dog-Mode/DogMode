@@ -7,6 +7,11 @@ description: Cross-service rules for the microservices — split by business cap
 
 These rules apply to every service, whatever its stack, and a service's own `AGENTS.md` cannot override them. The service map (which service owns which capability and which data) lives in the root `AGENTS.md`. The team assigns M1 to gateway-service (Matheus), M2 to auth-service (Iran), and M3 to worker-service (Miqueias and Yuri). M3 owns the materials workflow with internal query and command agents; HTTP verbs do not define separate service boundaries.
 
+Yuri owns reviewed-example retrieval, material search, read-only DB query tools, external enrichment
+and read-side guardrails. Miqueias owns commands and approved writes. The target registration/cleansing
+workflow is documented in services/worker-service/docs/target-pipeline.md; it is not a published contract
+or a claim that all stages are implemented. These modules stay within the materials service.
+
 ## Boundaries
 
 - **Split by business capability (bounded context)**, never by pipeline step or by technology. A service owns one capability end to end: its rules and its data.

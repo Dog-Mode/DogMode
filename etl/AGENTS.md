@@ -10,11 +10,14 @@ Shared: anyone on the team can change it through a PR. The SQLite is a seed, not
 the file at runtime. A schema change needs agreement from the owners of the services that import the
 affected tables.
 
-The materials domain belongs to `worker-service` (M3): Miqueias owns the command agent and Yuri
-owns query/RAG. They share database design and domain rules. All seed tables below are imported by
-that service into its own store. Gateway and Auth import none. Runtime normalization belongs to
-shared worker domain rules; `normalize.py` remains the seed reference. The vector index is derived,
-not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
+The materials domain is split by the approved plan (`docs/planos/pipeline-cadastro.md`, D1):
+`cadastro-service` (Miqueias) owns materials, requests, PDM and decisions, and imports the seed tables
+below into its own schema; `busca-service` (Yuri) builds its index from the cadastro-service outbox
+events, not from this file. Gateway and Auth import none. The canonical normalization and class
+heuristic live in `cadastro-service` (D9, D18): `normalize.py` re-exports `cadastro.normaliza.texto`
+and `pdm.py` delegates the class proposal to `cadastro.normaliza.classe`, so the seed and the service
+never diverge. Change them in the service, not here.
+The vector index is derived, not a source of confirmed attributes. No service reads the ETL SQLite at runtime.
 
 ## Responsibility
 
@@ -25,15 +28,16 @@ units. Spec: `.claude/specs/etl_materiais.md`.
 
 ## Stack
 
-Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib).
+Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib) · `cadastro-service` as an editable path
+dependency (`../services/cadastro-service`, needs the submodule checked out).
 
 ## Layout
 
 | Path | Role |
 |---|---|
 | `src/etl_materiais/extract.py` | Reads the workbooks as text, adds `fonte_arquivo/aba/linha`, hashes inputs |
-| `src/etl_materiais/normalize.py` | Pure normalizers (text, reference, NCM, unit) returning `(value, rule)` |
-| `src/etl_materiais/pdm.py` | Tidy PDM tables, search text with abbreviation expansion, class proposal |
+| `src/etl_materiais/normalize.py` | Re-exports the canonical normalizers of the cadastro-service |
+| `src/etl_materiais/pdm.py` | Tidy PDM tables; class proposal and search text from the cadastro-service |
 | `src/etl_materiais/transform.py` | Materials and requests: normalized rows, transformation log, flags |
 | `src/etl_materiais/load.py` | Atomic SQLite write (temp file + rename) |
 | `src/etl_materiais/cli.py` | `etl-materiais` entry point |
@@ -42,6 +46,7 @@ Python ≥ 3.11 · uv · pandas + openpyxl · SQLite (stdlib).
 ## Commands
 
 ```bash
+git submodule update --init services/cadastro-service   # from the repo root, once
 uv sync
 uv run etl-materiais --input-dir <dir with the 3 xlsx>   # writes data/processed/materiais.sqlite
 uv run python scripts/verify_spec.py                       # 24 spec cases, exit 1 on failure
@@ -54,17 +59,21 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 
 | Table | Content | Imported by |
 |---|---|---|
-| `etl_execucao` | run id, timestamps, SHA-256 per input file | `worker-service` |
-| `raw_material` | material source rows verbatim + source location | `worker-service` |
-| `raw_pedido` | request source rows verbatim + source location | `worker-service` |
-| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `worker-service` |
-| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `worker-service` |
-| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `worker-service` |
-| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `worker-service` |
-| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `worker-service` |
+| `etl_execucao` | run id, timestamps, SHA-256 per input file | `cadastro-service` |
+| `raw_material` | material source rows verbatim + source location | `cadastro-service` |
+| `raw_pedido` | request source rows verbatim + source location | `cadastro-service` |
+| `pdm_classe`, `pdm_atributo`, `pdm_ncm`, `pdm_unidade`, `pdm_grupo`, `pdm_substantivo`, `pdm_regra` | PDM, join-friendly | `cadastro-service` |
+| `material` | normalized fields, `texto_busca`, `id_pdm_proposto` + `classe_regra` + `classe_estado`, `substituto_indicado` | `cadastro-service` |
+| `pedido`, `pedido_anexo_campo` | normalized request text; attachment key/value pairs (original kept) | `cadastro-service` |
+| `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `cadastro-service` |
+| `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `cadastro-service` |
 
-Yuri builds the RAG index from worker-owned data and applicable source documents. This ownership
-assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
+The target workflow is documented in ../services/worker-service/docs/target-pipeline.md. ETL remains
+preparation: batch cleansing produces reviewable proposals, not automatic consolidation. Preserve source
+identity for real-record enrichment eligibility; never infer it from row order after transformation.
+
+Yuri builds the RAG index in the `busca-service` from cadastro-service events and applicable source
+documents. This ownership assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
 source provenance when importing transformations and defect flags.
 
 Flag types: `NCM_AUSENTE`, `NCM_FORMATO_INVALIDO`, `NCM_FORMATO_NAO_PADRAO`, `NCM_INCOMPATIVEL_CLASSE`,

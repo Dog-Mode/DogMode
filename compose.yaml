@@ -6,3 +6,46 @@ services:
       RUST_LOG: ${RUST_LOG:-info}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  # Shared PostgreSQL instance, one schema and one role per service (plan D1). No published port:
+  # only services on the Compose network reach it.
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg17
+    environment:
+      POSTGRES_DB: dogmode
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      CADASTRO_DB_PASSWORD: ${CADASTRO_DB_PASSWORD:-}
+      BUSCA_DB_PASSWORD: ${BUSCA_DB_PASSWORD:-}
+    volumes:
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dogmode"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Internal only (plan D14/D19): no published port; the gateway is the single entry point and
+  # every request must carry X-Internal-Token.
+  cadastro:
+    build: ./services/cadastro-service
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      CADASTRO_DATABASE_URL: postgresql://cadastro_app:${CADASTRO_DB_PASSWORD:-}@postgres:5432/dogmode
+      CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
+      # Empty until the busca-service exists: the local stub runs exact + keyword search.
+      BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
+      # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
+      ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
+      CADASTRO_BIND_ADDR: 0.0.0.0:8000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

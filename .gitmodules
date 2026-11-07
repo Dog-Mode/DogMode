@@ -10,3 +10,7 @@
 	path = services/auth-service
 	url = ../auth-service.git
 	branch = main
+[submodule "services/cadastro-service"]
+	path = services/cadastro-service
+	url = ../cadastro-service.git
+	branch = main
