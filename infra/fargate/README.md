@@ -78,6 +78,14 @@ operator /32 through a reviewed stack update if the operator's public IP changes
 
 ## Verification and limits
 
+The initial deployment was verified with both reviewed change sets, the local read-only container
+smoke and the actual ECS/HTTP checks. The service reached `UPDATE_COMPLETE` with one healthy task;
+health returned 200, non-health returned 503, and the running image matched the published ECR digest.
+Scoped IAM, /32 ingress, HTTPS egress, log retention and absence of token/query leakage were checked.
+Existing VPC routes/subnets/groups and workshop machine configurations matched the preflight.
+The deployed source is the gateway's merged revision `8cf5b176163d`; live resource IDs and addresses
+remain outside source and must be rediscovered through AWS rather than copied from these results.
+
 - `GET /health` must return `200` with `{"status":"ok"}`; a non-health request must return `503` when
   auth configuration is absent. Check the exact task health command inside the local read-only image.
 - ECS must report one running task and a healthy gateway. Confirm the pinned ECR digest, resource

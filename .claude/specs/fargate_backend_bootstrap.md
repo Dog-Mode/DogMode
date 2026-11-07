@@ -63,3 +63,12 @@ No real account IDs, IPs, credentials or deployment outputs are committed.
 - TC-4 (REQ-6): Published ECR digest matches the pinned image; second change set adds only task/service.
 - TC-5 (REQ-8): ECS reports one running/healthy task, the real health smoke passes, logs exist and
   no tokens/query sentinel appear. Existing workshop network/instance configurations remain unchanged.
+
+## Verification recorded
+CloudFormation validation passed. Both change sets matched the expected additions and completed.
+The Linux x86_64 image passed the local read-only/non-root/health/fail-closed smoke, was pushed with
+temporary credentials, and its digest matched the healthy running ECS task. Actual HTTP returned
+health 200 and non-health 503. Live IAM, security-group rules, seven-day logs and absence of secret
+sentinels passed checks. Existing routes, subnets, groups and workshop instances were unchanged.
+Diagram XML, unique IDs/references, documentation links, mirrored specs and whitespace were checked.
+No application source changed; no application test suite was repeated. The diagram was not rendered.
