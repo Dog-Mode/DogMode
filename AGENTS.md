@@ -375,10 +375,11 @@ renomeados nem migrados. A identidade técnica `servico` continua separada. O ga
 e encaminha chamadas a Cadastro quando configurado; os serviços mantêm suas próprias autorizações.
 Contrato: [`contracts/identity.md`](contracts/identity.md). A pedido do usuário, o frontend foi separado
 no card **F7 (Todo)** do [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
-F5 cobre Cognito e autenticação do backend, já implementados e verificados, com encerramento após
-o merge da entrega. Configuração e limites de revogação estão em `infra/cognito/README.md`.
-O código F5 de gateway e Cadastro está nas branches `feat/cognito_gateway_auth` dos serviços;
-os ponteiros do pai só serão atualizados depois dos merges nos respectivos `main`.
+F5 cobre Cognito e autenticação do backend, implementados e verificados. Configuração e limites de
+revogação estão em `infra/cognito/README.md`. O código de gateway e Cadastro foi entregue nos
+PRs [gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
+[cadastro#17](https://github.com/Dog-Mode/cadastro-service/pull/17); os ponteiros do pai adotam os
+respectivos commits mergeados em `main`.
 
 **Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), da autenticação com Cognito e CI/CD.
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de

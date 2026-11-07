@@ -78,8 +78,10 @@ sem precisar de URLs do frontend. Não cria nem altera materiais.
 
 Por decisão do usuário, estas etapas pertencem ao card **[F7] Integrate frontend authentication with
 Cognito**, em **Todo** no [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
-F5 cobre somente Cognito e autenticação no backend; a implementação e a verificação estão concluídas,
-e o card será encerrado após o merge da entrega.
+F5 cobre somente Cognito e autenticação no backend. A entrega dos serviços está nos PRs
+[gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
+[cadastro#17](https://github.com/Dog-Mode/cadastro-service/pull/17), ambos mergeados.
+O card F5 reúne os links da entrega e os resultados da verificação.
 
 ## Limites do backend
 

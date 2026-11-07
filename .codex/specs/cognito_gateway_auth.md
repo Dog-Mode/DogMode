@@ -60,5 +60,8 @@ Completed verification: 16 gateway tests; native/release-container builds and ru
 including role assignment/removal, tampered/ID-token rejection and outbox isolation. Temporary
 users/clients and test containers were removed. User-group deployment completed without replacing
 the pool. CloudFormation validation and conditional URL-pair change-set planning passed.
+The complete four-service Compose build/start passed: gateway, Cadastro and worker health 200,
+missing-auth configuration fails closed, and only the gateway publishes a host port. Test containers,
+network and database volume were removed.
 Automatic traceparent generation is an existing observability limitation outside F5; supplied
 traceparent is forwarded.
