@@ -6,11 +6,11 @@
 	path = services/worker-service
 	url = ../worker-service.git
 	branch = main
-[submodule "services/auth-service"]
-	path = services/auth-service
-	url = ../auth-service.git
-	branch = main
 [submodule "services/cadastro-service"]
 	path = services/cadastro-service
 	url = ../cadastro-service.git
+	branch = main
+[submodule "services/ml-service"]
+	path = services/ml-service
+	url = ../ML-service.git
 	branch = main
