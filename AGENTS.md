@@ -363,8 +363,11 @@ ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks cont
 ### Divisão de trabalho definida pelo time
 
 **Autenticação:** o time adotou Amazon Cognito e excluiu o repositório `auth-service`.
-Não há submódulo nem container próprio de Auth. A configuração do Cognito e a integração com o
-gateway ainda estão pendentes; os serviços continuam responsáveis pelas próprias autorizações.
+Não há submódulo nem container próprio de Auth. O user pool de desenvolvimento é gerenciado pelo
+stack CloudFormation `dogmode-dev-cognito` em `us-east-1`; configuração e comandos em
+[`infra/cognito/README.md`](infra/cognito/README.md). Sem URLs do frontend, app client e domínio de login
+ainda não são criados. A integração com o gateway e o mapeamento de papéis continuam pendentes;
+os serviços continuam responsáveis pelas próprias autorizações.
 
 **Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), da autenticação com Cognito e CI/CD.
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
