@@ -37,7 +37,7 @@ services:
       CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
       CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
       CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
-      # Empty until the busca-service exists: the local stub runs exact + keyword search.
+      # Empty until the worker-service serves the search contracts: the local stub runs exact + keyword search.
       BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
       # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
       ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
@@ -46,6 +46,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Read side of M3 (Yuri, D30). Internal only; health works without database or keys. The contract
+  # routes are pending in the worker-service, so the cadastro keeps BUSCA_SERVICE_URL empty (local stub)
+  # until they exist; then set BUSCA_SERVICE_URL=http://worker:8000 in .env.
+  worker:
+    build: ./services/worker-service
+    environment:
+      RAG_HOST: 0.0.0.0
+      RAG_PORT: "8000"
 
 volumes:
   postgres-data:

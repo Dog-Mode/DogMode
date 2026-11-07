@@ -349,7 +349,7 @@ implementados. Cada serviço também deve subir sozinho, configurado por variáv
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
-| `worker-service` · M3 | Miqueias + Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
+| `worker-service` · M3 | Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Lado de leitura (D30): índice, Busca exemplos/RAG, Busca similares e Enriquece, pelos contratos em `contracts/`; consome o outbox do `cadastro-service` | Só o índice derivado (schema `busca`) | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
@@ -367,17 +367,23 @@ Iran nos repositórios, não uma função do runtime de Auth nem outro microsser
 apagado; o que seria delete vira mudança de status), guardrails de escrita, acionamento via API e
 gravações aprovadas. Yuri é dono das buscas: exemplos RAG para extração, busca exata/textual/semântica,
 tool de consulta somente leitura ao DB, enriquecimento externo e guardrails de leitura. A tool de consulta
-passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. Como ambos estão no M3,
-esta documentação os mapeia para **um `worker-service` com dois
-fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
-e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
+passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. Pela D30 (acordada por Yuri e
+Miqueias em 2026-11-07), a escrita fica no `cadastro-service` e a leitura no `worker-service`, que
+conversam só pelos contratos em `contracts/`; os dois serviços são donos de capacidades, não de verbos.
 
-**Decisão de 2026-11-06 (plano aprovado `docs/planos/pipeline-cadastro.md`, D1):** o M3 é dividido
-em dois serviços: `cadastro-service` (Miqueias: orquestrador, Classifica, Schema PDM, Extrai JSON,
-Normaliza, Decide, Validação, pergunta, gravação e saneamento) e `busca-service` (Yuri: índice,
-Busca exemplos/RAG, Busca similares e Enriquece), que conversam só pelos contratos em `contracts/`.
-O mapeamento para um único `worker-service` descrito acima é anterior a essa decisão e precisa ser
-reconciliado pelo time (D20 do plano).
+**Decisão de 2026-11-07, acordada por Yuri e Miqueias (plano `docs/planos/pipeline-cadastro.md`, D1 e D30):** o M3 roda em dois
+serviços, que conversam só pelos contratos em `contracts/`:
+- `cadastro-service` (Miqueias): orquestrador, Classifica, Schema PDM, Extrai JSON, Normaliza, Decide,
+  Validação, pergunta, gravação e saneamento. **Único dono e único escritor** de materiais, pedidos,
+  PDM, decisões, propostas e evidências (schema `cadastro`).
+- `worker-service` (Yuri): o lado de leitura — índice (pgvector), Busca exemplos/RAG, Busca similares
+  (exata + palavras-chave + semântica) e Enriquece. Lê os dados do cadastro **só** pelo outbox
+  (`GET /v1/eventos`), grava apenas o índice derivado no schema `busca` e expõe
+  `/v1/busca/similares`, `/v1/busca/exemplos` e `/v1/enriquecimentos`.
+
+Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos, propostas ou o agente de
+escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
+leitura: `docs/planos/worker-service-busca.md`.
 
 Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
 

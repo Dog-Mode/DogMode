@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "busca-similares.v1",
   "title": "POST {BUSCA_SERVICE_URL}/v1/busca/similares",
-  "description": "Provedor: busca-service. Consumidor: cadastro-service. Devolve chaves, score e tipo de match; os atributos são lidos na fonte de verdade do cadastro-service.",
+  "description": "Provedor: worker-service. Consumidor: cadastro-service. Devolve chaves, score e tipo de match; os atributos são lidos na fonte de verdade do cadastro-service.",
   "$defs": {
     "requisicao": {
       "type": "object",

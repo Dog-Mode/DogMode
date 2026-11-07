@@ -6,11 +6,11 @@ versão. **Qualquer mudança aqui exige revisão do Miqueias e do Yuri.**
 
 | Arquivo | Provedor e consumidor | Conteúdo |
 |---|---|---|
-| `especificacao-pedido.v1.json` | cadastro-service para busca-service | Pedido estruturado e normalizado (4a) |
-| `busca-similares.v1.json` | busca-service para cadastro-service | `POST /v1/busca/similares`: chaves, score e tipo de match (4b) |
-| `busca-exemplos.v1.json` | busca-service para cadastro-service | `POST /v1/busca/exemplos`: exemplos para o prompt (4b) |
-| `enriquecimento.v1.json` | busca-service para cadastro-service | `POST /v1/enriquecimentos`: valor, fonte, método e aceite (4c) |
-| `eventos-cadastro.v1.json` | cadastro-service para busca-service | Evento do outbox, lido por `GET /v1/eventos?status=pendente` e `POST /v1/eventos/{id}/ack` (4d) |
+| `especificacao-pedido.v1.json` | cadastro-service para worker-service | Pedido estruturado e normalizado (4a) |
+| `busca-similares.v1.json` | worker-service para cadastro-service | `POST /v1/busca/similares`: chaves, score e tipo de match (4b) |
+| `busca-exemplos.v1.json` | worker-service para cadastro-service | `POST /v1/busca/exemplos`: exemplos para o prompt (4b) |
+| `enriquecimento.v1.json` | worker-service para cadastro-service | `POST /v1/enriquecimentos`: valor, fonte, método e aceite (4c) |
+| `eventos-cadastro.v1.json` | cadastro-service para worker-service | Evento do outbox, lido por `GET /v1/eventos?status=pendente` e `POST /v1/eventos/{id}/ack` (4d) |
 | `allowlist-dominios.v1.yaml` | compartilhado | Domínios aceitos como fonte externa (4e) |
 
 Toda chamada entre serviços leva `X-Internal-Token` e `traceparent`.

@@ -12,7 +12,7 @@ affected tables.
 
 The materials domain is split by the approved plan (`docs/planos/pipeline-cadastro.md`, D1):
 `cadastro-service` (Miqueias) owns materials, requests, PDM and decisions, and imports the seed tables
-below into its own schema; `busca-service` (Yuri) builds its index from the cadastro-service outbox
+below into its own schema; `worker-service` (Yuri) builds its index from the cadastro-service outbox
 events, not from this file. Gateway and Auth import none. The canonical normalization and class
 heuristic live in `cadastro-service` (D9, D18): `normalize.py` re-exports `cadastro.normaliza.texto`
 and `pdm.py` delegates the class proposal to `cadastro.normaliza.classe`, so the seed and the service
@@ -72,7 +72,7 @@ The target workflow is documented in ../services/worker-service/docs/target-pipe
 preparation: batch cleansing produces reviewable proposals, not automatic consolidation. Preserve source
 identity for real-record enrichment eligibility; never infer it from row order after transformation.
 
-Yuri builds the RAG index in the `busca-service` from cadastro-service events and applicable source
+Yuri builds the RAG index in the `worker-service` from cadastro-service events and applicable source
 documents. This ownership assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
 source provenance when importing transformations and defect flags.
 

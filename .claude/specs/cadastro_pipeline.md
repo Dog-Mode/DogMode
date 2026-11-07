@@ -49,7 +49,7 @@ Stages
   validação`, never `confirmado`, and is resolved only at VALIDAÇÃO (REQ-17). A source describing a
   neighbouring variant is not used.
 - REQ-9 **BUSCA SIMILARES** (exact reference match + keywords + semantic search on the base index,
-  owned by the busca-service): retrieves candidate materials from the index. Similarity finds
+  owned by the worker-service): retrieves candidate materials from the index. Similarity finds
   candidates; it never proves identity. For FORA_DO_PDM it also searches the open requests (REQ-25).
 - REQ-10 **DECIDE** (code): compares the request with each candidate attribute by attribute, using the
   decisive attributes of the PDM, and picks exactly one output (REQ-11 to REQ-14, REQ-24).
@@ -146,7 +146,7 @@ Implemented by the `cadastro-service` (`services/cadastro-service/`, plan
 `docs/planos/pipeline-cadastro.md`). The HTTP contract is versioned in
 `services/cadastro-service/openapi.json`; every non-health route requires `X-Internal-Token` and the
 forwarded identity (`X-User-Id`, `X-User-Role`: solicitante | cadastrista; `servico` +
-`X-Service-Name: busca-service` only for the outbox). There is no `DELETE` route.
+`X-Service-Name: worker-service` only for the outbox). There is no `DELETE` route.
 
 | Route | Role | REQ |
 |---|---|---|
@@ -164,7 +164,7 @@ forwarded identity (`X-User-Id`, `X-User-Role`: solicitante | cadastrista; `serv
 | `POST /v1/saneamento/lotes`, `GET /v1/saneamento/lotes/{id}` | cadastrista | REQ-19 |
 | `GET /v1/eventos?status=pendente`, `POST /v1/eventos/{id}/ack` | servico | REQ-17 (index) |
 
-Calls to the busca-service follow the proposed schemas in `contracts/` (DogMode#23, pending Yuri's
+Calls to the worker-service follow the proposed schemas in `contracts/` (DogMode#23, pending Yuri's
 review). Logical data that moves between stages:
 
 | Stage | Input | Output |
