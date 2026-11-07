@@ -341,8 +341,10 @@ docker compose restart cadastro
 docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python scripts/demo.py   # demonstração
 ```
 
-Amazon Cognito, worker e broker serão integrados quando houver configurações, implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
-implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
+O gateway valida access tokens do Cognito e encaminha `/v1/*` a Cadastro quando configurado.
+O login no navegador fica para F7; sem emissor/app client configurados, apenas health é público
+e as demais rotas falham fechadas. A integração de busca do worker e a escolha de broker continuam
+pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Repositórios adicionados como submódulos
 
@@ -371,8 +373,10 @@ O grupo Cognito `User` é atribuído por administrador; o gateway o mapeia ao va
 O papel humano `solicitante` foi removido. Autoria original, estados e modos de evidência não são
 renomeados nem migrados. A identidade técnica `servico` continua separada. O gateway valida tokens
 e encaminha chamadas a Cadastro quando configurado; os serviços mantêm suas próprias autorizações.
-Contrato: [`contracts/identity.md`](contracts/identity.md). Dívidas do frontend e limites de revogação
-estão em `infra/cognito/README.md` e no card F5, que continua In Progress.
+Contrato: [`contracts/identity.md`](contracts/identity.md). A pedido do usuário, o frontend foi separado
+no card **F7 (Todo)** do [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
+F5 cobre Cognito e autenticação do backend, já implementados e verificados, com encerramento após
+o merge da entrega. Configuração e limites de revogação estão em `infra/cognito/README.md`.
 O código F5 de gateway e Cadastro está nas branches `feat/cognito_gateway_auth` dos serviços;
 os ponteiros do pai só serão atualizados depois dos merges nos respectivos `main`.
 

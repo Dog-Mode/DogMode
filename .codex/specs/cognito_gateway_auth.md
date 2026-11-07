@@ -5,6 +5,8 @@ Finish backend authentication without frontend callback/logout URLs. The existin
 and Cadastro internal-token/identity boundary are the analogues. Reuse the existing Cognito template.
 User confirmed a single human role, User (cadastrista); solicitante is no longer an authentication role.
 Keep original-request authorship and evidence vocabulary; no data migration is implied.
+The user explicitly separated frontend integration into F7 (Todo) on 2026-11-07. F5 covers the
+verified backend scope; frontend delivery is not an acceptance criterion for F5.
 
 ## Requirements
 - REQ-1: Configure the issuer and app client ID through environment variables; both empty keeps
@@ -26,10 +28,12 @@ Keep original-request authorship and evidence vocabulary; no data migration is i
 - REQ-7: Cadastro accepts only cadastral human users and the existing technical service role.
   User can submit requests and use cadastral capabilities. Original-author checks on clarification
   answers stay intact; actor IDs, approval records, data columns and evidence modes are preserved.
-- REQ-8: Add an administrator-managed User group in Cognito without creating users or enabling
-  self-signup. Leave the browser client/domain absent until actual frontend URLs exist.
-- REQ-9: Record remaining work as debt in F5. Do not claim browser login, Cognito-issued-token
-  authentication, role assignment, revocation or frontend integration tested without actual checks.
+- REQ-8: Add an administrator-managed User group in Cognito without creating permanent users or enabling
+  self-signup. Temporary identities with email suppressed may be used and removed for verification.
+  Leave the browser client/domain absent until actual frontend URLs exist.
+- REQ-9: Track frontend URLs, browser client/domain activation, PKCE/state/nonce, CORS, onboarding,
+  refresh/logout and browser end-to-end verification separately in F7 (Todo). Do not claim browser
+  login or immediate revocation has been verified by backend tests.
 
 ## Plan checks
 - Wrong account: verify STS identity against the corrected account before infrastructure changes.
@@ -38,7 +42,8 @@ Keep original-request authorship and evidence vocabulary; no data migration is i
 - Key rotation/DoS: shared cache and refresh cooldown bound unknown-key traffic; document up to
   30 seconds of rotation delay. Public health never fetches keys.
 - Revocation: offline JWT verification cannot detect immediate logout/revocation; short-lived tokens
-  bound the window. Frontend logout/refresh and any immediate-revocation requirement remain debt.
+  bound the window. Frontend logout/refresh belongs to F7; immediate revocation needs a separate
+  decision/mechanism if required.
 - Deployment: add trusted CA certificates to the runtime image; inject env settings through Compose.
 - Compatibility: no service database sharing, no schema migration, no automatic material writes.
 
@@ -48,4 +53,12 @@ tampered/expired/wrong-issuer/client/token-use/group tests, rotation, cooldown, 
 responses, header spoofing, middleware, forwarding and missing-config cases. Run native and Docker
 smokes and the affected Cadastro security/API tests against a disposable database. Validate/review
 the CloudFormation group-only update and inspect live group configuration. Frontend-dependent
-checks remain explicitly pending.
+checks belong to F7 and remain explicitly pending.
+
+Completed verification: 16 gateway tests; native/release-container builds and runtime smokes;
+45 targeted Cadastro tests passed (one real-LLM test skipped); real Cognito -> gateway -> Cadastro
+including role assignment/removal, tampered/ID-token rejection and outbox isolation. Temporary
+users/clients and test containers were removed. User-group deployment completed without replacing
+the pool. CloudFormation validation and conditional URL-pair change-set planning passed.
+Automatic traceparent generation is an existing observability limitation outside F5; supplied
+traceparent is forwarded.

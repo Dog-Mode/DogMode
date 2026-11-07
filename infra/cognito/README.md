@@ -54,7 +54,7 @@ essas verificações no cliente. Tokens de acesso/ID duram 15 minutos; o refresh
 O client permite atualizar somente o atributo `email`; papéis não são editáveis pelo usuário.
 
 As saídas `UserPoolId`, `Issuer` e `JwksUrl` identificam o pool. `BrowserClientId` e `LoginBaseUrl`
-só aparecem depois que o frontend for configurado. O gateway precisará validar assinatura, emissor,
+só aparecem depois que o frontend for configurado. O gateway valida assinatura, emissor,
 expiração, tipo e destinatário apropriado dos tokens; os serviços mantêm suas autorizações.
 O gateway exige o grupo assinado `User` e encaminha seu papel interno `cadastrista`; Cadastro rejeita
 o antigo papel `solicitante`. A identidade técnica `servico` permanece exclusiva dos serviços.
@@ -68,18 +68,27 @@ outputs do stack e confira o documento OIDC/JWKS. O teste vivo
 temporários, sem envio de e-mail, e remove ambos ao final. Ele verifica Cognito → gateway → Cadastro
 sem precisar de URLs do frontend. Não cria nem altera materiais.
 
-## Dívidas de F5
+## Frontend — F7 (Todo)
 
 - Definir as URLs reais de callback/logout e as origens CORS do frontend.
 - Inspecionar/aplicar a atualização que cria o client de navegador e seu domínio; não há URLs fictícias.
 - Implementar login por código/PKCE, state, nonce, refresh e logout no frontend.
 - Cadastrar as pessoas reais com o fluxo de verificação/MFA e atribuição administrativa do grupo User.
-- Verificar o fluxo completo no navegador. A validação JWT offline aceita tokens já emitidos até a
-  expiração, mesmo após remoção do grupo/logout. O client planejado limita access tokens a 15 minutos;
-  se revogação imediata for necessária, será preciso um mecanismo adicional.
-- Gerar traceparent quando ausente; o encaminhamento do valor recebido já funciona.
+- Verificar o fluxo completo no navegador, incluindo erros, expiração, refresh, logout e CORS.
 
-F5 continua In Progress. A exceção do usuário permite múltiplos PRs completos por escopo neste card.
+Por decisão do usuário, estas etapas pertencem ao card **[F7] Integrate frontend authentication with
+Cognito**, em **Todo** no [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
+F5 cobre somente Cognito e autenticação no backend; a implementação e a verificação estão concluídas,
+e o card será encerrado após o merge da entrega.
+
+## Limites do backend
+
+A validação JWT offline aceita tokens já emitidos até a expiração, mesmo após remoção do grupo/logout.
+O client planejado limita access tokens a 15 minutos, com mais 30 segundos de tolerância no gateway;
+se revogação imediata for necessária, será preciso um mecanismo adicional. O cooldown de atualização
+das chaves pode atrasar o reconhecimento de uma chave nova por até 30 segundos.
+O encaminhamento de traceparent recebido funciona; sua geração quando ausente segue como melhoria
+de observabilidade fora do escopo de autenticação.
 
 Fluxo (etapas do navegador pendentes):
 
