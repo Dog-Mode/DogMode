@@ -47,15 +47,15 @@ No real account IDs, IPs, credentials or deployment outputs are committed.
 ## Plan review
 | Finding | Evidence | Resolution |
 | --- | --- | --- |
-| Cadastro startup requires a DB and real configuration. | services/cadastro-service/src/cadastro/app.py and settings.py | Deploy gateway first; RDS/domain activation is explicitly pending. |
-| Co-locating current domain images would bind port 8000 twice. | compose.yaml | Do not guess task grouping or change service code in this bootstrap. |
+| Cadastro startup requires a DB and real configuration. | services/cadastro-service/src/cadastro/app.py:47 and settings.py:28 | Deploy gateway first; RDS/domain activation is explicitly pending. |
+| Co-locating current domain images would bind port 8000 twice. | compose.yaml:48 and compose.yaml:61 | Do not guess task grouping or change service code in this bootstrap. |
 | A task public IP is unstable and HTTP is unsuitable for application tokens. | AWS Fargate task networking; gateway config defaults | Restrict /32 ingress, configure no auth/upstream secrets, and leave non-health routes closed. |
 | Unknown IAM limits can prevent execution-role creation. | ASSUMPTION: IAM simulation/reviewed actual CloudFormation events | Use scoped role and stop on denials instead of broadening permissions. |
 | A private subnet without NAT/endpoints cannot pull ECR images. | AWS Fargate networking; observed default route to IGW | Reuse public subnets/public IP and an HTTPS-only egress rule. |
 | A fresh deployment has no previous stable revision to roll back to. | ECS circuit-breaker semantics | Inspect actual events and report failure; never claim health from stack planning alone. |
 
 ## Test Cases
-- TC-1 (REQ-1/2): CloudFormation validates; bootstrap change set adds only the expected six resources.
+- TC-1 (REQ-1/2): CloudFormation validates; bootstrap change set adds only the expected five resources.
 - TC-2 (REQ-3/5): Local image runs as UID 10001 with read-only root; exact ECS health command succeeds;
   health is 200 and a non-health request is 503 without authentication/upstream configuration.
 - TC-3 (REQ-4): Template rejects non-/32 or invalid IPv4 input; live group has only the required ingress
