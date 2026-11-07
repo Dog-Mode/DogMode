@@ -4,7 +4,7 @@
 |---|---|
 | Para | Yuri (dono do `worker-service`) e o agente que trabalhar no repositório dele |
 | Data | 2026-11-07 |
-| Origem | Plano `docs/planos/pipeline-cadastro.md` (D1, D30); contratos em `contracts/` |
+| Origem | Plano `docs/planos/pipeline-cadastro.md` (D1, D30, D31 — acordadas por Yuri e Miqueias); contratos em `contracts/` v1 (acordados) |
 | Contraparte | `cadastro-service` (Miqueias), já implementado em `services/cadastro-service/` |
 
 Leia este arquivo primeiro. Ele junta o que está espalhado no repositório e aponta para a fonte de
@@ -28,9 +28,8 @@ Regras de `rules/architecture.md` que valem aqui: banco por serviço, contratos 
 `traceparent` em toda chamada, timeout em toda chamada de saída, consumidor de eventos idempotente,
 `GET /health` sem dependências.
 
-Pendência do seu lado: o `AGENTS.md` e `docs/target-pipeline.md` do `worker-service` ainda descrevem o
-serviço como dono de materiais, pedidos, propostas e do agente de escrita. Ajuste para o escopo acima;
-a escrita ficou no `cadastro-service`.
+O `AGENTS.md` e o `docs/target-pipeline.md` do `worker-service` já refletem esse escopo
+(worker-service#3).
 
 ## 2. Como os dois serviços conversam
 
@@ -127,10 +126,12 @@ URL de exemplo: `postgresql://busca_app:<senha>@postgres:5432/dogmode` com `sear
 3. Carga inicial (uma vez) e reinício para recarregar o PDM:
    `docker compose run --rm -v "$(pwd)/etl/data/processed:/seed:ro" cadastro /app/.venv/bin/cadastro-importar --sqlite /seed/materiais.sqlite`
    e `docker compose restart cadastro`.
-4. O `cadastro-service` não publica porta no host: rode o `worker-service` como serviço do mesmo
-   `compose.yaml` e chame `http://cadastro:8000/v1/eventos` com os headers da seção 2.
-5. Para o cadastro chamar você, defina `BUSCA_SERVICE_URL=http://<nome-do-servico>:<porta>` no
-   ambiente do container `cadastro`. Vazio, ele usa o stub local.
+4. O `compose.yaml` raiz já tem o serviço `worker` (build de `services/worker-service`, porta 8000 só
+   na rede interna). Dentro da rede, o outbox fica em `http://cadastro:8000/v1/eventos`, com os headers
+   da seção 2. Para o seu container falar com o banco, passe `RAG_DATABASE_URL` com o usuário
+   `busca_app` e o schema `busca` (seção 5).
+5. Quando as 3 rotas existirem, defina `BUSCA_SERVICE_URL=http://worker:8000` no `.env` da raiz; o
+   container `cadastro` passa a chamar você. Vazio, ele usa o stub local.
 
 ## 7. Referências no código do cadastro (comportamento esperado)
 
@@ -152,13 +153,14 @@ Do `AGENTS.md` raiz:
   referência são significativos.
 - Equivalência entre marcas é vínculo, nunca junção de códigos.
 
-## 9. Pontos em aberto com você
+## 9. O que já está acordado e o que falta
 
-1. Confirmar os pontos da seção 4 do plano: busca devolve só chaves; formato do outbox com ack por
-   evento; formato da allowlist; timeouts; pgvector no schema `busca`; `X-Internal-Token` também no
-   `worker-service`.
-2. Allowlist: confirmar os domínios pendentes (SKF, NTN, Cummins/Fleetguard, Baldwin, Caterpillar,
-   Parker, consulta de CA, Siscomex). Mudança em `contracts/` precisa de Miqueias e Yuri.
-3. Entrada do `worker-service` no `compose.yaml` raiz e o valor de `BUSCA_SERVICE_URL` no container
-   `cadastro`.
-4. Ajuste do escopo no `AGENTS.md` e em `docs/target-pipeline.md` do `worker-service` (seção 1).
+Acordado (D30, D31): o escopo da seção 1, os contratos `contracts/` v1 e os pontos da seção 4 do
+plano. O `compose.yaml` raiz já inclui o serviço `worker`.
+
+Falta, no `worker-service`:
+1. Implementar as 3 rotas e o consumidor do outbox; regenerar o `openapi.json`.
+2. Ligar o container ao banco compartilhado (`busca_app`, schema `busca`) e exigir `X-Internal-Token`.
+3. Confirmar os domínios pendentes da allowlist (SKF, NTN, Cummins/Fleetguard, Baldwin, Caterpillar,
+   Parker, consulta de CA, Siscomex) — mudança em `contracts/` precisa de Miqueias e Yuri.
+4. Quando as rotas existirem, `BUSCA_SERVICE_URL=http://worker:8000` no `.env` da raiz.
