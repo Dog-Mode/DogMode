@@ -493,6 +493,8 @@ stack, comandos e convenções.
 
 ## Regras de trabalho
 
+Guia para desenvolvedores e checklist de Kanban: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Toda tarefa nova de execução deve ser uma **issue de repositório**, nunca um draft, vinculada ao
 [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2) em **In Progress** antes do trabalho.
 Planejamento compartilhado fica em `Dog-Mode/DogMode`; tarefas específicas de um serviço ficam no
