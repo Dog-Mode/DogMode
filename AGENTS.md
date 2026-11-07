@@ -341,7 +341,7 @@ docker compose restart cadastro
 docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python scripts/demo.py   # demonstração
 ```
 
-Auth, worker e broker serão integrados quando houver implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
+Amazon Cognito, worker e broker serão integrados quando houver configurações, implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
 implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Repositórios adicionados como submódulos
@@ -351,17 +351,24 @@ implementados. Cada serviço também deve subir sozinho, configurado por variáv
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `worker-service` · M3 | Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Lado de leitura (D30): índice, Busca exemplos/RAG, Busca similares e Enriquece, pelos contratos em `contracts/`; consome o outbox do `cadastro-service` | Só o índice derivado (schema `busca`) | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
-| `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
+| `ml-service` | TBD | Python ≥ 3.11 / uv / pandas / scikit-learn / LightGBM / XGBoost | Prioridade 1: saneamento de duplicidades e campos faltantes com ML clássico; scaffold e notebook de EDA presentes, execução e integração pendentes | Propriedade dos dados e artefatos TBD; nenhuma gravação de dados mestres acordada | [Dog-Mode/ML-service](https://github.com/Dog-Mode/ML-service) |
 
-Os três submódulos ficam em `services/<nome-do-repo>/` e acompanham `main`, com URLs relativas.
+Os submódulos ficam em `services/` e acompanham `main`, com URLs relativas.
+O repo existente `ML-service` usa a pasta local `services/ml-service/` em kebab-case.
+Seu `AGENTS.md`, dono, contratos, Dockerfile e integração Compose ainda precisam ser definidos;
+o submódulo disponibiliza o código atual, sem adicionar um runtime ainda inexistente ao Compose.
 As atualizações de contexto dos serviços devem chegar ao `main` de cada repo antes de atualizar os
 ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks continuam a cargo dos donos.
 
 ### Divisão de trabalho definida pelo time
 
-**Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), de Auth e CI/CD.
+**Autenticação:** o time adotou Amazon Cognito e excluiu o repositório `auth-service`.
+Não há submódulo nem container próprio de Auth. A configuração do Cognito e a integração com o
+gateway ainda estão pendentes; os serviços continuam responsáveis pelas próprias autorizações.
+
+**Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), da autenticação com Cognito e CI/CD.
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
-Iran nos repositórios, não uma função do runtime de Auth nem outro microsserviço.
+Iran nos repositórios.
 
 **IA:** Miqueias cuida dos comandos de POST/PUT (sem DELETE: nenhum dado mestre é
 apagado; o que seria delete vira mudança de status), guardrails de escrita, acionamento via API e
