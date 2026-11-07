@@ -6,6 +6,7 @@ versão. **Qualquer mudança aqui exige revisão do Miqueias e do Yuri.**
 
 | Arquivo | Provedor e consumidor | Conteúdo |
 |---|---|---|
+| `identity.md` | gateway-service para cadastro-service | Único papel humano User, mapeado para `cadastrista`; separação de `servico`, validação Cognito e headers confiáveis |
 | `especificacao-pedido.v1.json` | cadastro-service para worker-service | Pedido estruturado e normalizado (4a) |
 | `busca-similares.v1.json` | worker-service para cadastro-service | `POST /v1/busca/similares`: chaves, score e tipo de match (4b) |
 | `busca-exemplos.v1.json` | worker-service para cadastro-service | `POST /v1/busca/exemplos`: exemplos para o prompt (4b) |
