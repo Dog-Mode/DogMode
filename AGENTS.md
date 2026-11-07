@@ -372,12 +372,19 @@ esta documentação os mapeia para **um `worker-service` com dois
 fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
 e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
 
-**Decisão de 2026-11-06 (plano aprovado `docs/planos/pipeline-cadastro.md`, D1):** o M3 é dividido
-em dois serviços: `cadastro-service` (Miqueias: orquestrador, Classifica, Schema PDM, Extrai JSON,
-Normaliza, Decide, Validação, pergunta, gravação e saneamento) e `busca-service` (Yuri: índice,
-Busca exemplos/RAG, Busca similares e Enriquece), que conversam só pelos contratos em `contracts/`.
-O mapeamento para um único `worker-service` descrito acima é anterior a essa decisão e precisa ser
-reconciliado pelo time (D20 do plano).
+**Decisão de 2026-11-07 (plano `docs/planos/pipeline-cadastro.md`, D1 e D30):** o M3 roda em dois
+serviços, que conversam só pelos contratos em `contracts/`:
+- `cadastro-service` (Miqueias): orquestrador, Classifica, Schema PDM, Extrai JSON, Normaliza, Decide,
+  Validação, pergunta, gravação e saneamento. **Único dono e único escritor** de materiais, pedidos,
+  PDM, decisões, propostas e evidências (schema `cadastro`).
+- `worker-service` (Yuri): o lado de leitura — índice (pgvector), Busca exemplos/RAG, Busca similares
+  (exata + palavras-chave + semântica) e Enriquece. Lê os dados do cadastro **só** pelo outbox
+  (`GET /v1/eventos`), grava apenas o índice derivado no schema `busca` e expõe
+  `/v1/busca/similares`, `/v1/busca/exemplos` e `/v1/enriquecimentos`.
+
+Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos, propostas ou o agente de
+escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
+leitura: `docs/planos/worker-service-busca.md`.
 
 Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
 

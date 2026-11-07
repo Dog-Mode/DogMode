@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "especificacao-pedido.v1",
   "title": "Pedido estruturado (saída do Extrai JSON + Normaliza)",
-  "description": "Produzido pelo cadastro-service; consumido pela busca e pelo enriquecimento do busca-service. Valores já normalizados. Consumidores ignoram campos desconhecidos.",
+  "description": "Produzido pelo cadastro-service; consumido pela busca e pelo enriquecimento do worker-service. Valores já normalizados. Consumidores ignoram campos desconhecidos.",
   "type": "object",
   "required": [
     "pedido_id",

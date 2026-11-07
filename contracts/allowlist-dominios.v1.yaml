@@ -1,5 +1,5 @@
 # Domains accepted as external sources for enrichment (plan D11, D16).
-# The busca-service (Enriquece) applies it; the cadastro-service checks it again (rule V-17).
+# The worker-service (Enriquece) applies it; the cadastro-service checks it again (rule V-17).
 # A source host is accepted when it equals a listed domain or is a subdomain of it.
 # Only domains confirmed on the official site enter the list (plan D21). Changes need Miqueias and Yuri.
 versao: 1

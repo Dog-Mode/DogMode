@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "eventos-cadastro.v1",
   "title": "Evento do outbox do cadastro-service",
-  "description": "Lido pelo busca-service por polling na API: GET /v1/eventos?status=pendente&limite=N e POST /v1/eventos/{evento_id}/ack (papel servico, X-Service-Name: busca-service, X-Internal-Token). Entrega pelo menos uma vez: consumidor idempotente por (chave, versao).",
+  "description": "Lido pelo worker-service por polling na API: GET /v1/eventos?status=pendente&limite=N e POST /v1/eventos/{evento_id}/ack (papel servico, X-Service-Name: worker-service, X-Internal-Token). Entrega pelo menos uma vez: consumidor idempotente por (chave, versao).",
   "type": "object",
   "required": [
     "evento_id",
