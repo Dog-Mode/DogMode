@@ -37,7 +37,10 @@
     }
   },
   "Conditions": {
-    "BrowserLoginConfigured": {"Fn::Not": [{"Fn::Equals": [{"Ref": "CallbackUrl"}, ""]}]}
+    "BrowserLoginConfigured": {"Fn::And": [
+      {"Fn::Not": [{"Fn::Equals": [{"Ref": "CallbackUrl"}, ""]}]},
+      {"Fn::Not": [{"Fn::Equals": [{"Ref": "LogoutUrl"}, ""]}]}
+    ]}
   },
   "Resources": {
     "UserPool": {
@@ -69,6 +72,16 @@
         "AccountRecoverySetting": {"RecoveryMechanisms": [{"Name": "verified_email", "Priority": 1}]},
         "EmailConfiguration": {"EmailSendingAccount": "COGNITO_DEFAULT"},
         "UserPoolTags": {"Project": "DogMode", "Environment": {"Ref": "Name"}}
+      }
+    },
+    "UserGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "UserPoolId": {"Ref": "UserPool"},
+        "GroupName": "User",
+        "Description": "Single human role: cadastral analyst. Membership is managed by administrators."
       }
     },
     "BrowserClient": {

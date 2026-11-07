@@ -13,7 +13,7 @@
         <mxCell id="pool" value="Cognito user pool&#10;Invite-only / email login" style="whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="520" y="80" width="160" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="gateway" value="Gateway JWT validation&#10;Pending integration" style="whiteSpace=wrap;html=1;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+        <mxCell id="gateway" value="Gateway JWT validation&#10;Requires group User" style="whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="280" y="280" width="160" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="browser-login" value="OAuth code + PKCE" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="browser" target="login">
@@ -25,7 +25,13 @@
         <mxCell id="browser-gateway" value="Access token" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="browser" target="gateway">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="gateway-pool" value="Public signing keys" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" edge="1" parent="1" source="gateway" target="pool">
+        <mxCell id="gateway-pool" value="Cached public signing keys" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=1;exitY=0.5;entryX=0.5;entryY=1;" edge="1" parent="1" source="gateway" target="pool">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="cadastro" value="Cadastro authorization&#10;User = cadastrista" style="whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="520" y="280" width="160" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="gateway-cadastro" value="Verified sub + role + internal token" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="gateway" target="cadastro">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
       </root>
