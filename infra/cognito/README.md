@@ -16,7 +16,8 @@ implantados é o stack `dogmode-dev-cognito`, consultável pelo CLI.
 `template.json` cria um user pool Lite com login por e-mail, nomes sem distinção de maiúsculas,
 contas criadas somente por administrador, recuperação por e-mail verificado e MFA opcional por
 aplicativo autenticador. A senha exige 12 caracteres, maiúsculas, minúsculas, números e símbolos.
-Não cria usuários, grupos de autorização, SMS, identity pool ou permissões IAM.
+Cria o grupo `User`, único papel humano (cadastrista), com associação controlada por administrador.
+Não cria usuários permanentes, SMS, identity pool ou permissões IAM.
 
 O pool tem proteção contra exclusão e políticas `Retain` na exclusão/substituição do stack.
 Antes de atualizar atributos de login ou schema, inspecione o change set: substituir um pool não
@@ -25,7 +26,7 @@ migra seus usuários. Excluir o stack mantém o pool e pode deixar recursos cobr
 ## Primeiro deploy
 
 Sem frontend, mantenha `CallbackUrl` e `LogoutUrl` vazios. O change set inicial deve adicionar
-**somente `UserPool`**, sem app client nem domínio de login:
+`UserPool` e o grupo `User`, sem app client nem domínio de login:
 
 ```bash
 aws cloudformation validate-template --template-body file://infra/cognito/template.json --profile dogmode
@@ -54,15 +55,32 @@ O client permite atualizar somente o atributo `email`; papéis não são editáv
 As saídas `UserPoolId`, `Issuer` e `JwksUrl` identificam o pool. `BrowserClientId` e `LoginBaseUrl`
 só aparecem depois que o frontend for configurado. O gateway precisará validar assinatura, emissor,
 expiração, tipo e destinatário apropriado dos tokens; os serviços mantêm suas autorizações.
-Mapeamento de papéis e propagação da identidade ainda exigem acordo com seus responsáveis.
+O gateway exige o grupo assinado `User` e encaminha seu papel interno `cadastrista`; Cadastro rejeita
+o antigo papel `solicitante`. A identidade técnica `servico` permanece exclusiva dos serviços.
+Contrato atual: [`contracts/identity.md`](../../contracts/identity.md).
 
 ## Verificação
 
-Após o deploy, compare as configurações usando `describe-user-pool`, consulte os outputs do stack
-e confira o documento OIDC/JWKS do emissor. Login no navegador e integração com o gateway dependem
-do frontend, app client e de um usuário de teste autorizado; não estão implementados neste bootstrap.
+Após o deploy, compare as configurações usando `describe-user-pool` e `list-groups`, consulte os
+outputs do stack e confira o documento OIDC/JWKS. O teste vivo
+`services/gateway-service/scripts/verify_cognito.py` usa um client não OAuth e um usuário sintético
+temporários, sem envio de e-mail, e remove ambos ao final. Ele verifica Cognito → gateway → Cadastro
+sem precisar de URLs do frontend. Não cria nem altera materiais.
 
-Fluxo alvo (etapas do navegador e gateway ainda pendentes):
+## Dívidas de F5
+
+- Definir as URLs reais de callback/logout e as origens CORS do frontend.
+- Inspecionar/aplicar a atualização que cria o client de navegador e seu domínio; não há URLs fictícias.
+- Implementar login por código/PKCE, state, nonce, refresh e logout no frontend.
+- Cadastrar as pessoas reais com o fluxo de verificação/MFA e atribuição administrativa do grupo User.
+- Verificar o fluxo completo no navegador. A validação JWT offline aceita tokens já emitidos até a
+  expiração, mesmo após remoção do grupo/logout. O client planejado limita access tokens a 15 minutos;
+  se revogação imediata for necessária, será preciso um mecanismo adicional.
+- Gerar traceparent quando ausente; o encaminhamento do valor recebido já funciona.
+
+F5 continua In Progress. A exceção do usuário permite múltiplos PRs completos por escopo neste card.
+
+Fluxo (etapas do navegador pendentes):
 
 ```mermaid
 flowchart LR
