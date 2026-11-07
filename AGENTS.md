@@ -63,7 +63,7 @@ passos):
 | 4 | **EXTRAI JSON** | IA | Converte o pedido num JSON preso ao schema PDM, preservando o texto original |
 | 5 | **NORMALIZA** | Código | Aplica as regras determinísticas de normalização segura |
 | 6 | **ENRIQUECE** | IA + fontes externas | **Só se faltar atributo obrigatório e houver fabricante + código (ou referência padronizada):** consulta as fontes em ordem e devolve **dado + fonte** (ver abaixo) |
-| 7 | **BUSCA SIMILARES** | Busca semântica no índice | Recupera candidatos no índice vetorial da base (para FORA_DO_PDM, também nos pedidos em aberto) |
+| 7 | **BUSCA SIMILARES** | Busca no índice (exata + palavras-chave + semântica) | Recupera candidatos no índice da base (para FORA_DO_PDM, também nos pedidos em aberto) |
 | 8 | **DECIDE** | Código | Compara pedido e candidatos atributo a atributo e escolhe uma das cinco saídas |
 
 Saídas do DECIDE:
@@ -234,7 +234,7 @@ a tratar e aprovador/status. Não executa migração.
 | Quem | Faz |
 |---|---|
 | IA | Classifica a família, extrai o JSON do texto livre, enriquece a partir de fontes externas, redige pergunta, explica diferenças |
-| Busca no índice | Recupera exemplos para o prompt (RAG) e candidatos similares (busca semântica) |
+| Busca no índice | Recupera exemplos para o prompt (RAG) e candidatos similares (busca exata por referência, palavras-chave e semântica) |
 | Regras | Carrega o schema PDM, normaliza, decide a saída comparando atributos decisivos, conversão com fator cadastrado, obrigatoriedade por família, formato, consistência família × NCM |
 | Pessoas | Cadastrista resolve possível duplicata e aprova na VALIDAÇÃO os valores propostos, consolidar códigos, aprovar substituição, alterar NCM, gravar atributo que muda a identidade |
 
@@ -326,8 +326,13 @@ As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta
 (padrão `8080`) e `RUST_LOG` ajusta o log (padrão `info`). Se a porta estiver ocupada, use, por exemplo,
 `GATEWAY_PORT=18080 docker compose up --build`.
 
-O Compose atual contém apenas o gateway. Auth, worker e broker serão integrados quando houver
-implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
+O Compose também sobe o PostgreSQL (`pgvector/pgvector:0.8.0-pg17`, um schema e um usuário por serviço:
+`cadastro`/`cadastro_app` e `busca`/`busca_app`, criados por `infra/postgres/init/01-schemas.sh`) e o
+`cadastro-service`. Os dois **não publicam porta**: só o gateway é exposto, e toda chamada a um serviço
+interno exige `X-Internal-Token` (variável `INTERNAL_SERVICE_TOKEN`, mesmo valor no gateway e nos
+serviços). As senhas, o token e a `ANTHROPIC_API_KEY` vêm do `.env` local (modelo em `.env.example`);
+sem `ANTHROPIC_API_KEY` ou `INTERNAL_SERVICE_TOKEN` o `cadastro-service` não sobe e diz o que configurar.
+Auth, worker e broker serão integrados quando houver implementações e contratos acordados. Autenticação e encaminhamento de requisições ainda não estão
 implementados. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Repositórios adicionados como submódulos
@@ -336,6 +341,7 @@ implementados. Cada serviço também deve subir sozinho, configurado por variáv
 |---|---|---|---|---|---|
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `worker-service` · M3 | Miqueias + Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Cadastro e saneamento: pedidos, PDM, normalização, busca, comparação, propostas e decisões; agentes internos de consulta e escrita | Materiais, PDM, pedidos, perguntas, evidências, propostas, aprovações, auditoria e índice RAG derivado | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
+| `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `auth-service` · M2 | Iran | Java 25 / Spring Boot 4.1.2 / Maven | Identidade e autenticação; Iran também coordena CI/CD nos repositórios | Dados de autenticação e autorização; modelo e provedor TBD | [Dog-Mode/auth-service](https://github.com/Dog-Mode/auth-service) |
 
 Os três submódulos ficam em `services/<nome-do-repo>/` e acompanham `main`, com URLs relativas.
@@ -348,13 +354,21 @@ ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks cont
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
 Iran nos repositórios, não uma função do runtime de Auth nem outro microsserviço.
 
-**IA:** Miqueias cuida dos comandos de POST/PUT/DELETE, guardrails de escrita, acionamento via API e
+**IA:** Miqueias cuida dos comandos de POST/PUT (sem DELETE: nenhum dado mestre é
+apagado; o que seria delete vira mudança de status), guardrails de escrita, acionamento via API e
 gravações aprovadas. Yuri é dono das buscas: exemplos RAG para extração, busca exata/textual/semântica,
 tool de consulta somente leitura ao DB, enriquecimento externo e guardrails de leitura. A tool de consulta
 passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. Como ambos estão no M3,
 esta documentação os mapeia para **um `worker-service` com dois
 fluxos internos**, não serviços separados por verbo HTTP. O worker é dono da capacidade de cadastro
 e saneamento de materiais, não uma API genérica de IA. Os dois acordam juntos schema e regras comuns.
+
+**Decisão de 2026-11-06 (plano aprovado `docs/planos/pipeline-cadastro.md`, D1):** o M3 é dividido
+em dois serviços: `cadastro-service` (Miqueias: orquestrador, Classifica, Schema PDM, Extrai JSON,
+Normaliza, Decide, Validação, pergunta, gravação e saneamento) e `busca-service` (Yuri: índice,
+Busca exemplos/RAG, Busca similares e Enriquece), que conversam só pelos contratos em `contracts/`.
+O mapeamento para um único `worker-service` descrito acima é anterior a essa decisão e precisa ser
+reconciliado pelo time (D20 do plano).
 
 Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
 
@@ -438,7 +452,7 @@ stack, comandos e convenções.
 
 | Pasta | Stack | O que faz |
 |---|---|---|
-| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial** do `worker-service`, que importa para seu próprio banco. Nenhum serviço lê o SQLite em runtime. Mapa de importação em `etl/AGENTS.md`. |
+| `etl/` | Python 3.11 · uv · pandas + openpyxl · SQLite | Lê as 3 planilhas, normaliza e grava um SQLite (`data/processed/materiais.sqlite`) com log de cada transformação, classe PDM proposta e flags de defeito. É **carga inicial** do `cadastro-service`, que importa para seu próprio banco (D1 do plano). A normalização e a heurística de classe canônicas passam a morar no `cadastro-service` (D9, D18). Nenhum serviço lê o SQLite em runtime. Mapa de importação em `etl/AGENTS.md`. |
 
 ## Regras de trabalho
 
