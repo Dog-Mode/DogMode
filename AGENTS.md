@@ -493,8 +493,13 @@ stack, comandos e convenções.
 
 ## Regras de trabalho
 
-Toda tarefa nova de execução deve ter um card no [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2)
-em **In Progress** antes do trabalho. Só abrir PR quando todos os critérios de aceite estiverem completos
+Toda tarefa nova de execução deve ser uma **issue de repositório**, nunca um draft, vinculada ao
+[DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2) em **In Progress** antes do trabalho.
+Planejamento compartilhado fica em `Dog-Mode/DogMode`; tarefas específicas de um serviço ficam no
+repo responsável. Atribuir a pessoa responsável confirmada e vincular os PRs pela relação nativa
+**Development** do GitHub. Comentários ou listas de URLs não substituem o vínculo. Fechar a issue
+como concluída quando a entrega verificada estiver Done. Só abrir PR quando todos os critérios de
+aceite estiverem completos
 e verificados, com exceção explícita apenas para F5 (Cognito), que pode ter múltiplos PRs com escopos
 completos e verificados. Card com entrega parcial continua em andamento. O ciclo completo e as regras de escopo
 estão em `rules/pipeline.md`, seção "Kanban lifecycle and PR gate".
