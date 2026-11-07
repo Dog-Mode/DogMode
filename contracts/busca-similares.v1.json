@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "busca-similares.v1",
+  "title": "POST {BUSCA_SERVICE_URL}/v1/busca/similares",
+  "description": "Provedor: busca-service. Consumidor: cadastro-service. Devolve chaves, score e tipo de match; os atributos são lidos na fonte de verdade do cadastro-service.",
+  "$defs": {
+    "requisicao": {
+      "type": "object",
+      "required": [
+        "especificacao",
+        "escopo"
+      ],
+      "properties": {
+        "especificacao": {
+          "$ref": "especificacao-pedido.v1"
+        },
+        "escopo": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "BASE",
+              "PEDIDOS_ABERTOS"
+            ]
+          },
+          "description": "FORA_DO_PDM usa os dois (REQ-25)"
+        },
+        "status_material": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ATIVO",
+              "BLOQUEADO",
+              "OBSOLETO"
+            ]
+          },
+          "default": [
+            "ATIVO"
+          ]
+        },
+        "excluir_chaves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        }
+      }
+    },
+    "resposta": {
+      "type": "object",
+      "required": [
+        "busca_completa",
+        "candidatos"
+      ],
+      "properties": {
+        "busca_completa": {
+          "type": "boolean",
+          "description": "false se algum modo falhou; o Decide então nunca devolve ITEM NOVO (REQ-14)"
+        },
+        "modos_executados": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "EXATA",
+              "PALAVRAS_CHAVE",
+              "SEMANTICA"
+            ]
+          }
+        },
+        "versao_indice": {
+          "type": "string",
+          "description": "Último evento do outbox aplicado ao índice"
+        },
+        "candidatos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "tipo_registro",
+              "chave",
+              "score",
+              "tipos_match"
+            ],
+            "properties": {
+              "tipo_registro": {
+                "enum": [
+                  "MATERIAL",
+                  "PEDIDO"
+                ]
+              },
+              "chave": {
+                "type": "string",
+                "description": "CODIGO_MATERIAL ou ID_PEDIDO"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Só ordena; não é probabilidade calibrada nem prova de identidade"
+              },
+              "tipos_match": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "EXATA_REFERENCIA",
+                    "EXATA_TEXTO",
+                    "PALAVRAS_CHAVE",
+                    "SEMANTICA"
+                  ]
+                }
+              },
+              "trecho": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

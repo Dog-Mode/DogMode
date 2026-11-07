@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "especificacao-pedido.v1",
+  "title": "Pedido estruturado (saída do Extrai JSON + Normaliza)",
+  "description": "Produzido pelo cadastro-service; consumido pela busca e pelo enriquecimento do busca-service. Valores já normalizados. Consumidores ignoram campos desconhecidos.",
+  "type": "object",
+  "required": [
+    "pedido_id",
+    "caminho",
+    "texto_original",
+    "texto_normalizado",
+    "atributos"
+  ],
+  "properties": {
+    "pedido_id": {
+      "type": "string"
+    },
+    "caminho": {
+      "enum": [
+        "NORMAL",
+        "FORA_DO_PDM"
+      ]
+    },
+    "id_pdm": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^PDM\\d{3}$"
+    },
+    "substantivo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Substantivo + qualificador quando a classe é guarda-chuva (PDM050, PDM110) ou tem lista de qualificadores (PDM100)"
+    },
+    "familia_fora_pdm": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Só no caminho FORA_DO_PDM: substantivo normalizado (ex.: NOTEBOOK)"
+    },
+    "texto_original": {
+      "type": "string",
+      "description": "Texto do solicitante como chegou; nunca alterado"
+    },
+    "texto_normalizado": {
+      "type": "string",
+      "description": "Maiúsculas, sem acento; só para buscar e comparar"
+    },
+    "fabricante": {
+      "$ref": "#/$defs/valor"
+    },
+    "referencia_fabricante": {
+      "$ref": "#/$defs/valor",
+      "description": "Hífens, barras e sufixos preservados"
+    },
+    "atributos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/atributo"
+      }
+    },
+    "fora_da_identidade": {
+      "type": "object",
+      "description": "Quantidade, aplicação e contexto: nunca entram na comparação",
+      "properties": {
+        "quantidade": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aplicacao": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "transformacoes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "campo",
+          "original",
+          "normalizado",
+          "regra"
+        ],
+        "properties": {
+          "campo": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          },
+          "normalizado": {
+            "type": "string"
+          },
+          "regra": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "valor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "original"
+      ],
+      "properties": {
+        "original": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalizado": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "atributo": {
+      "type": "object",
+      "required": [
+        "atributo",
+        "estado",
+        "obrigatorio"
+      ],
+      "properties": {
+        "atributo": {
+          "type": "string",
+          "description": "Nome exato da aba ATRIBUTOS"
+        },
+        "valor_original": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valor_normalizado": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "estado": {
+          "enum": [
+            "confirmado",
+            "nao_informado",
+            "nao_encontrado",
+            "nao_se_aplica",
+            "conflitante",
+            "proposto_aguardando_validacao"
+          ]
+        },
+        "obrigatorio": {
+          "type": "boolean",
+          "description": "Já resolvido pela tabela QUANDO_SE_APLICA"
+        },
+        "modo": {
+          "enum": [
+            "informado_pelo_solicitante",
+            "extraido",
+            "inferido_de_norma",
+            null
+          ]
+        },
+        "trecho_origem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Trecho do pedido ou do anexo de onde o valor saiu"
+        }
+      }
+    }
+  }
+}

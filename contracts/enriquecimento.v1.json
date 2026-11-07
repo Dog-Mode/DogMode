@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "enriquecimento.v1",
+  "title": "POST {BUSCA_SERVICE_URL}/v1/enriquecimentos",
+  "description": "Só chamado se faltar atributo obrigatório e houver fabricante + código ou referência padronizada (REQ-8). Valor ACEITO entra como proposto_aguardando_validacao.",
+  "$defs": {
+    "requisicao": {
+      "type": "object",
+      "required": [
+        "id_pdm",
+        "atributos_faltantes"
+      ],
+      "properties": {
+        "pedido_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "codigo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id_pdm": {
+          "type": "string"
+        },
+        "fabricante": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referencia_fabricante": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "atributos_faltantes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "valores_permitidos": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "anexo": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "tipo": {
+              "type": "string"
+            },
+            "conteudo": {
+              "type": "string"
+            }
+          }
+        },
+        "registro_real": {
+          "type": "boolean",
+          "description": "Item entre os 15 últimos da base (REQ-32)"
+        }
+      }
+    },
+    "resposta": {
+      "type": "object",
+      "required": [
+        "resultados",
+        "nao_encontrados"
+      ],
+      "properties": {
+        "resultados": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "atributo",
+              "valor",
+              "fonte",
+              "metodo",
+              "status"
+            ],
+            "properties": {
+              "atributo": {
+                "type": "string"
+              },
+              "valor": {
+                "type": "string"
+              },
+              "valor_original": {
+                "type": "string"
+              },
+              "fonte": {
+                "type": "object",
+                "required": [
+                  "tipo",
+                  "documento"
+                ],
+                "properties": {
+                  "tipo": {
+                    "enum": [
+                      "ANEXO",
+                      "PDM",
+                      "BASE",
+                      "CATALOGO_FABRICANTE",
+                      "NORMA",
+                      "CA_MTE"
+                    ]
+                  },
+                  "documento": {
+                    "type": "string"
+                  },
+                  "dominio": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "variante_descrita": {
+                    "type": "string"
+                  },
+                  "localizacao": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "versao_data": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "metodo": {
+                "enum": [
+                  "extraido",
+                  "inferido_de_norma",
+                  "informado_pelo_solicitante",
+                  "copiado_da_base"
+                ]
+              },
+              "part_number_exato": {
+                "type": "boolean"
+              },
+              "status": {
+                "enum": [
+                  "ACEITO",
+                  "REJEITADO"
+                ]
+              },
+              "motivo_rejeicao": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "nao_encontrados": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
