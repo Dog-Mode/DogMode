@@ -9,6 +9,7 @@ Every non-trivial request enters one of three tracks. **Announce the track and t
 
 ## Kanban lifecycle and PR gate
 
+- Task cards must be repository-backed GitHub issues, never project drafts. Use `Dog-Mode/DogMode` for shared project planning and the owning service repo for service-specific tasks. Assign the confirmed responsible person and record delivery PR links in the issue. When verified delivery is Done, close the issue as completed as well.
 - Before starting a new actionable task, find its card in [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), or create one with the agreed scope, acceptance criteria, dependencies and verification. Set it to **In Progress** before implementation, configuration or infrastructure changes, including trivial work.
 - Follow-ups on the same work stay on the existing card. An informational question alone does not start an implementation task. Do not duplicate cards for each message.
 - Open a PR only when **all agreed acceptance criteria are complete and verified**. Record actual verification and link the card. A partial implementation or merged bootstrap does not complete a broader task.
