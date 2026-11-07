@@ -44,7 +44,8 @@ em uso; não execute o comando `CREATE` novamente. Não há workflow de deploy n
 
 Forneça as duas URLs exatas nos parâmetros de um change set de atualização. URLs implantadas usam
 HTTPS; HTTP em localhost serve somente para desenvolvimento. Apenas uma URL preenchida é rejeitada.
-As URLs vazias não são exemplos a substituir silenciosamente por um domínio fictício.
+As URLs vazias não são exemplos a substituir silenciosamente por um domínio fictício. A condição
+dos recursos exige ambas as URLs; criar um change set não comprova a execução das regras de validação.
 
 Com as duas URLs, o template adiciona um app client público sem segredo e um domínio Cognito com
 hosted UI clássico, compatível com Lite. Somente o fluxo OAuth de código está habilitado; o frontend

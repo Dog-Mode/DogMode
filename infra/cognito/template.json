@@ -37,7 +37,10 @@
     }
   },
   "Conditions": {
-    "BrowserLoginConfigured": {"Fn::Not": [{"Fn::Equals": [{"Ref": "CallbackUrl"}, ""]}]}
+    "BrowserLoginConfigured": {"Fn::And": [
+      {"Fn::Not": [{"Fn::Equals": [{"Ref": "CallbackUrl"}, ""]}]},
+      {"Fn::Not": [{"Fn::Equals": [{"Ref": "LogoutUrl"}, ""]}]}
+    ]}
   },
   "Resources": {
     "UserPool": {
