@@ -33,6 +33,14 @@ services:
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      CADASTRO_DATABASE_URL: postgresql://cadastro_app:${CADASTRO_DB_PASSWORD:-}@postgres:5432/dogmode
+      CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
+      # Empty until the busca-service exists: the local stub runs exact + keyword search.
+      BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
+      # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
+      ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
       CADASTRO_BIND_ADDR: 0.0.0.0:8000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
