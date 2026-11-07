@@ -481,6 +481,14 @@ stack, comandos e convenções.
 
 ## Regras de trabalho
 
+Toda tarefa nova de execução deve ter um card no [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2)
+em **In Progress** antes do trabalho. Só abrir PR quando todos os critérios de aceite estiverem completos
+e verificados, com exceção explícita apenas para F5 (Cognito), que pode ter múltiplos PRs com escopos
+completos e verificados. Card com entrega parcial continua em andamento. O ciclo completo e as regras de escopo
+estão em `rules/pipeline.md`, seção "Kanban lifecycle and PR gate".
+Fazer commits pequenos como checkpoints ao concluir cada fatia verificada, sem acumular alterações
+até o fim da tarefa; frequência e autorização de Git estão em `rules/managing-git.md`.
+
 O harness vive em `.claude/` (Claude Code) e em `.codex/` (Codex), e os dois são idênticos. Ponto de
 entrada de toda tarefa não trivial: `rules/pipeline.md`. Sempre valem `rules/general.md`,
 `rules/architecture.md`, `rules/coding-standards.md` e `rules/managing-git.md`. Sob demanda:

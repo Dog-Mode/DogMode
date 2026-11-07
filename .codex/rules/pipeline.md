@@ -7,6 +7,15 @@ description: The mandatory approach for any non-trivial task — pick a track (b
 
 Every non-trivial request enters one of three tracks. **Announce the track and the stage you are in.** Trivial work — a typo, a one-line doc edit, a dependency bump — skips the tracks, never the branch: say "trivial, skipping pipeline" and work on a branch in the current checkout (see the invariants below). Never write code before the track's first gate.
 
+## Kanban lifecycle and PR gate
+
+- Before starting a new actionable task, find its card in [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), or create one with the agreed scope, acceptance criteria, dependencies and verification. Set it to **In Progress** before implementation, configuration or infrastructure changes, including trivial work.
+- Follow-ups on the same work stay on the existing card. An informational question alone does not start an implementation task. Do not duplicate cards for each message.
+- Open a PR only when **all agreed acceptance criteria are complete and verified**. Record actual verification and link the card. A partial implementation or merged bootstrap does not complete a broader task.
+- **Only exception authorized by the user: F5, Cognito authentication.** This task may have multiple PRs, each covering a complete, verified scope. Keep F5 In Progress until its full acceptance criteria are satisfied. This exception does not apply to other tasks or authorize commits, pushes or merges on its own.
+- If a prerequisite is missing, keep the card In Progress and record what is blocked. Do not open a partial or draft PR, silently drop acceptance criteria, or retrospectively narrow/split the task to justify a PR; a scope change needs the user's agreement.
+- When delivery includes a PR, move the card to **Done** after the completed change is merged and verified. Otherwise move it to Done after the agreed deliverable is complete and verified. Commit, push, PR creation and merge remain subject to the user's authorization.
+
 ## Track A — fix a bug
 
 1. **Reproduce or localize.** Get the exact symptom, error text, endpoint, or log line. Check the repo's tracked-issue files and issue tracker first — it may already be a known, deliberate item. *Gate: if you cannot state the failing path in one sentence with `file:line`, keep reading. Do not patch.*
