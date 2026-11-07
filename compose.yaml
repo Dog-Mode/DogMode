@@ -47,5 +47,14 @@ services:
       postgres:
         condition: service_healthy
 
+  # Read side of M3 (Yuri, D30). Internal only; health works without database or keys. The contract
+  # routes are pending in the worker-service, so the cadastro keeps BUSCA_SERVICE_URL empty (local stub)
+  # until they exist; then set BUSCA_SERVICE_URL=http://worker:8000 in .env.
+  worker:
+    build: ./services/worker-service
+    environment:
+      RAG_HOST: 0.0.0.0
+      RAG_PORT: "8000"
+
 volumes:
   postgres-data:
