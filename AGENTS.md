@@ -348,6 +348,14 @@ pendentes. Cada serviço também deve subir sozinho, configurado por variáveis 
 
 ### Repositórios adicionados como submódulos
 
+**Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
+com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,
+procedimento e limites: [`infra/fargate/README.md`](infra/fargate/README.md). Isso não representa
+a aplicação completa em produção: RDS, containers de domínio, entrada HTTPS estável e integração
+do navegador ainda dependem das próximas entregas. A decisão de banco é uma instância RDS PostgreSQL
+com dois bancos, PDM e cadastro; a separação ainda não está implementada em Cadastro. O Compose local
+continua independente da AWS e mantém sua configuração atual.
+
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
