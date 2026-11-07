@@ -348,7 +348,7 @@ implementados. Cada serviço também deve subir sozinho, configurado por variáv
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
-| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | API Gateway e comunicação entre microsserviços; servidor e health implementados, autenticação e encaminhamento pendentes | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `worker-service` · M3 | Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Lado de leitura (D30): índice, Busca exemplos/RAG, Busca similares e Enriquece, pelos contratos em `contracts/`; consome o outbox do `cadastro-service` | Só o índice derivado (schema `busca`) | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `ml-service` | TBD | Python ≥ 3.11 / uv / pandas / scikit-learn / LightGBM / XGBoost | Prioridade 1: saneamento de duplicidades e campos faltantes com ML clássico; scaffold e notebook de EDA presentes, execução e integração pendentes | Propriedade dos dados e artefatos TBD; nenhuma gravação de dados mestres acordada | [Dog-Mode/ML-service](https://github.com/Dog-Mode/ML-service) |
@@ -366,8 +366,15 @@ ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks cont
 Não há submódulo nem container próprio de Auth. O user pool de desenvolvimento é gerenciado pelo
 stack CloudFormation `dogmode-dev-cognito` em `us-east-1`; configuração e comandos em
 [`infra/cognito/README.md`](infra/cognito/README.md). Sem URLs do frontend, app client e domínio de login
-ainda não são criados. A integração com o gateway e o mapeamento de papéis continuam pendentes;
-os serviços continuam responsáveis pelas próprias autorizações.
+ainda não são criados. Existe um único papel humano: **User**, com capacidades de cadastrista.
+O grupo Cognito `User` é atribuído por administrador; o gateway o mapeia ao valor interno `cadastrista`.
+O papel humano `solicitante` foi removido. Autoria original, estados e modos de evidência não são
+renomeados nem migrados. A identidade técnica `servico` continua separada. O gateway valida tokens
+e encaminha chamadas a Cadastro quando configurado; os serviços mantêm suas próprias autorizações.
+Contrato: [`contracts/identity.md`](contracts/identity.md). Dívidas do frontend e limites de revogação
+estão em `infra/cognito/README.md` e no card F5, que continua In Progress.
+O código F5 de gateway e Cadastro está nas branches `feat/cognito_gateway_auth` dos serviços;
+os ponteiros do pai só serão atualizados depois dos merges nos respectivos `main`.
 
 **Engenharia:** Matheus (M1) cuida do gateway e da comunicação; Iran (M2), da autenticação com Cognito e CI/CD.
 Os dois se apoiam em arquitetura e engenharia de software. CI/CD é responsabilidade transversal de
