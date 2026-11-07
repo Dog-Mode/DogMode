@@ -1,0 +1,109 @@
+# Fargate backend bootstrap
+
+Deploy the existing gateway image as one development task in the **existing default VPC** in
+`us-east-1`. This is the backend deployment foundation: health works, while application routes remain
+closed until actual Cognito client, upstream and database configuration exists.
+
+## Resources and scope
+
+`template.json` manages a private immutable-tag ECR repository, ECS cluster, execution IAM role,
+gateway security group, seven-day CloudWatch log group and conditional task definition/service.
+The task uses Linux x86_64, 0.25 vCPU, 512 MiB, UID 10001 and a read-only root filesystem.
+Its HTTP health check uses bash already present in the gateway image.
+
+Only the verified operator IPv4 **/32** may reach TCP 8080. Outbound traffic is limited to HTTPS;
+the task uses a public IP and the existing internet-gateway route to pull images and send logs.
+The execution role may pull this repository's images and write this log group's streams. ECR
+authorization requires a wildcard resource; no application task role is granted.
+
+No VPC, subnet, route, NAT gateway, load balancer, RDS instance, domain-service container or frontend
+is created here. Existing workshop networking and machines are untouched. The confirmed database
+target is **one RDS PostgreSQL instance with separate PDM and registration databases**; Cadastro's
+current single-database implementation still needs adapting before that integration.
+
+## Parameters
+
+| Parameter | Meaning |
+| --- | --- |
+| `Name` | Resource prefix; defaults to `dogmode-dev-backend`. |
+| `VpcId` | Verified existing default VPC. |
+| `SubnetIds` | Existing public subnets in that VPC; select two different availability zones. |
+| `HealthAccessCidr` | Verified public operator IPv4 address with `/32`; no broad CIDR is accepted. |
+| `GatewayImageDigest` | Empty for prerequisites; set to a published `sha256:` digest to create the task/service. |
+
+Do not commit deployment outputs, account-specific identifiers, IP addresses or credentials. Keep
+the deployment parameter JSON outside this repository. Obtain its real values from the selected
+account; never replace missing values with examples or another team's resources.
+
+## Deployment
+
+Use the installed AWS CLI and the local `dogmode` profile, following the existing Cognito change-set
+procedure. Verify the team account and region before every mutation:
+
+```bash
+aws sts get-caller-identity --profile dogmode
+aws configure get region --profile dogmode
+aws ec2 describe-vpcs --profile dogmode --region us-east-1 --filters Name=is-default,Values=true
+aws cloudformation validate-template --profile dogmode --region us-east-1 --template-body file://infra/fargate/template.json
+```
+
+1. Inspect the selected subnets, their effective route tables, internet-gateway route and DNS settings.
+   Save the three required network parameters in an operator-owned JSON file outside the repository,
+   using CloudFormation's `ParameterKey`/`ParameterValue` array format. Leave the digest empty.
+2. Create a `CREATE` change set for stack `dogmode-dev-backend` with this template, that parameter file
+   and `CAPABILITY_IAM`. Inspect it: only **GatewayRepository, Cluster, LogGroup,
+   GatewaySecurityGroup and ExecutionRole** should be added. Execute and wait for `CREATE_COMPLETE`.
+3. Build from the clean, merged `services/gateway-service` checkout using `docker build --platform
+   linux/amd64`. Tag with the source revision and image ID. Publish to the repository URI returned
+   by the stack, using a temporary owner-only Docker auth directory; pass the ECR login password
+   through stdin and delete the temporary auth directory after pushing. Never print the password.
+4. Read the pushed image's digest with `aws ecr describe-images`. Add `GatewayImageDigest` to the
+   parameter file and create an `UPDATE` change set. Inspect it: only **TaskDefinition and Service**
+   should be added on the initial activation. Execute and wait for service stability and task health.
+5. Verify the running digest, HTTP behavior, security group, logs and unchanged existing networking.
+   Later image deployments must preserve prior parameters and inspect replacement risks. Replacing
+   a task definition is normal; changing retained image/log resources requires explicit review.
+
+```bash
+aws cloudformation describe-stacks --profile dogmode --region us-east-1 --stack-name dogmode-dev-backend
+aws ecs list-tasks --profile dogmode --region us-east-1 --cluster dogmode-dev-backend --service-name dogmode-dev-backend
+aws ecs describe-services --profile dogmode --region us-east-1 --cluster dogmode-dev-backend --services dogmode-dev-backend
+```
+
+The stack returns repository URI, cluster name, task security-group ID and, after activation,
+service name/task-definition ARN. Discover the current task ENI through `ecs describe-tasks` and
+its public IP through `ec2 describe-network-interfaces`; test `http://<current-task-ip>:8080/health`
+from the allowed operator connection. The address changes when a task is replaced. Update the
+operator /32 through a reviewed stack update if the operator's public IP changes.
+
+## Verification and limits
+
+- `GET /health` must return `200` with `{"status":"ok"}`; a non-health request must return `503` when
+  auth configuration is absent. Check the exact task health command inside the local read-only image.
+- ECS must report one running task and a healthy gateway. Confirm the pinned ECR digest, resource
+  sizing, non-root/read-only settings, security-group rules and seven-day log retention.
+- Inspect CloudWatch startup/access logs; tokens and query-string sentinels must not appear. Compare
+  existing VPC routes, subnets, default/workshop groups and instance configurations with the preflight.
+- One task provides no high availability. Rolling deployments can temporarily run two tasks; the
+  circuit breaker cannot restore a previous stable deployment when none exists on the first launch.
+- This restricted HTTP endpoint is for health verification. Stable routing, HTTPS, browser access,
+  application credentials, RDS and domain-service activation remain separate integration work.
+- Fargate compute, public IPv4, ECR storage, logs and transfer incur AWS charges. No ALB or NAT is
+  provisioned. ECR images and the log group are retained on stack deletion; retained resources still
+  require deliberate cleanup and can continue to incur storage charges.
+
+```mermaid
+flowchart LR
+    O[Operator IPv4 /32] -->|TCP 8080| G[Gateway on Fargate / default VPC]
+    E[Private ECR / pinned digest] --> G
+    G -->|HTTPS| L[CloudWatch Logs / 7 days]
+```
+
+The pending RDS/domain-service integration is shown in the
+[editable diagram](../../docs/diagrams/fargate-bootstrap.drawio). The XML is validated; no rendered
+export is included. The implementation spec is mirrored under `.codex/specs/` and `.claude/specs/`.
+
+References: [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html),
+[task execution roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html),
+[Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html),
+and [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/).
