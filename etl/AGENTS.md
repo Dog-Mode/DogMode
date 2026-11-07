@@ -65,6 +65,10 @@ linter or CI yet; `verify_spec.py` is the only automated check.
 | `transformacao` | every normalization: `entidade`, `chave`, original, normalized, rule | `cadastro-service` |
 | `flag` | defects: `entidade`, `chave`, `tipo`, `severidade` (ALTA/MEDIA/INFO), `detalhe` | `cadastro-service` |
 
+The target workflow is documented in ../services/worker-service/docs/target-pipeline.md. ETL remains
+preparation: batch cleansing produces reviewable proposals, not automatic consolidation. Preserve source
+identity for real-record enrichment eligibility; never infer it from row order after transformation.
+
 Yuri builds the RAG index in the `busca-service` from cadastro-service events and applicable source
 documents. This ownership assignment changes no SQLite schema or import implementation. Preserve entity discriminators and
 source provenance when importing transformations and defect flags.
