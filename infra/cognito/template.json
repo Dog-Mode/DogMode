@@ -71,6 +71,16 @@
         "UserPoolTags": {"Project": "DogMode", "Environment": {"Ref": "Name"}}
       }
     },
+    "UserGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "UserPoolId": {"Ref": "UserPool"},
+        "GroupName": "User",
+        "Description": "Single human role: cadastral analyst. Membership is managed by administrators."
+      }
+    },
     "BrowserClient": {
       "Type": "AWS::Cognito::UserPoolClient",
       "Condition": "BrowserLoginConfigured",
