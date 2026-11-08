@@ -32,6 +32,11 @@
       "Type": "String",
       "AllowedPattern": "arn:aws(?:-[a-z]+)?:iam::[0-9]{12}:role/.+",
       "Description": "Existing integrated ECS task role; no application permission is added."
+    },
+    "GatewayDiscoveryArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws(?:-[a-z]+)?:servicediscovery:[^:]+:[0-9]{12}:service/srv-[a-z0-9]+",
+      "Description": "Existing gateway Cloud Map service ARN, read only while CloudFormation resolves its registry attribute."
     }
   },
   "Resources": {
@@ -226,6 +231,17 @@
                       "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-saneamento"
                     }
                   ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "servicediscovery:GetService",
+                    "servicediscovery:ListTagsForResource",
+                    "servicediscovery:GetServiceAttributes"
+                  ],
+                  "Resource": {
+                    "Ref": "GatewayDiscoveryArn"
+                  }
                 }
               ]
             }
@@ -430,6 +446,17 @@
                       "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-saneamento"
                     }
                   ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "servicediscovery:GetService",
+                    "servicediscovery:ListTagsForResource",
+                    "servicediscovery:GetServiceAttributes"
+                  ],
+                  "Resource": {
+                    "Ref": "GatewayDiscoveryArn"
+                  }
                 }
               ]
             }
