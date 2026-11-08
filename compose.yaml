@@ -33,7 +33,12 @@ services:
   # Internal only (plan D14/D19): no published port; the gateway is the single entry point and
   # every request must carry X-Internal-Token.
   cadastro:
-    build: ./services/cadastro-service
+    build:
+      context: ./services/cadastro-service
+      args:
+        PDM_SEMANTIC_EXTRA: ${PDM_SEMANTIC_EXTRA:-}
+      additional_contexts:
+        ragtools: ./services/Rag-Tools
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
@@ -41,6 +46,10 @@ services:
       CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
       CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
       CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
+      CADASTRO_PDM_SEMANTIC_MODEL: ${CADASTRO_PDM_SEMANTIC_MODEL:-}
+      CADASTRO_PDM_SEMANTIC_REVISION: ${CADASTRO_PDM_SEMANTIC_REVISION:-}
+      CADASTRO_PDM_SEMANTIC_DEVICE: ${CADASTRO_PDM_SEMANTIC_DEVICE:-cpu}
+      CADASTRO_PDM_SEMANTIC_QUERY_PROMPT: ${CADASTRO_PDM_SEMANTIC_QUERY_PROMPT:-}
       # Empty until the worker-service serves the search contracts: the local stub runs exact + keyword search.
       BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
       # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
