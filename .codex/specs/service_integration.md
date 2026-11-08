@@ -149,3 +149,21 @@ users without insertion, handler blocking on unavailable registry, independent h
 role privileges and wrongCA/hostname rejection are covered. Production image builds and health
 passes without a DB connection. No live RDS schema/role has been created yet. The prepared task
 template requires scoped user-secret/client-SG configuration for integrated rollout; it is not applied.
+
+
+### User-only RDS bootstrap (REQ-11)
+The existing infra/rds bootstrap from history is an analogue only. A new infra/users task creates
+dogmode_users, a non-login gateway_owner and scoped gateway_app, applying the gateway migration
+from a named build context. No retired DB bootstrap runs. A separate users stack manages only
+its generated app secret, logs, bootstrap execution role and conditional one-off task definition,
+reusing the existing ECR bootstrap repository and private RDS client security group. Master secret
+is injected into the bootstrap task only; the application secret's url field is supplied to gateway.
+Inspect and execute CloudFormation change sets as in the established authorized CLI workflow.
+Check exact additions/replacements before every update; no RDS/SG replacement is permitted.
+
+Risks addressed: existing role/DB ownership or unsafe SQL logging causes failure; schema/grants
+are transactional; credentials never enter source/argv/logs, TLS is verify-full; app cannot DELETE,
+change identities, create schema or manage roles. Credential rotation must update secret and DB
+together via an explicit bootstrap run, not an automatic app startup. Completed user data is retained.
+Verify local TLS bootstrap and re-run idempotence, then actual private RDS task exit/logs and scoped
+role/TLS checks; finally prove real signed Cognito principal persistence through gateway.
