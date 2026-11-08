@@ -380,7 +380,6 @@ mergeada em `main` do serviço.
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
-| `ml-service` | TBD | Python ≥ 3.11 / uv / pandas / scikit-learn / LightGBM / XGBoost | Prioridade 1: saneamento de duplicidades e campos faltantes com ML clássico; scaffold e notebook de EDA presentes, execução e integração pendentes | Propriedade dos dados e artefatos TBD; nenhuma gravação de dados mestres acordada | [Dog-Mode/ML-service](https://github.com/Dog-Mode/ML-service) |
 
 O `worker-service` foi retirado de `services/` e do Compose após a exclusão de seu repositório
 (tarefa #91). O Rag-Tools atende às leituras PDM implementadas; os contratos completos de busca de
@@ -388,13 +387,11 @@ materiais, enriquecimento e outbox precisam de um provedor acordado pelos donos.
 dados locais e contratos v1; não transfere automaticamente a responsabilidade técnica ao Rag-Tools.
 
 Os submódulos ficam em `services/` e acompanham `main`, com URLs relativas.
-O repo existente `ML-service` usa a pasta local `services/ml-service/` em kebab-case.
-Na sincronização de #78, seu remoto retornou 404; o checkout e o histórico locais foram preservados.
-O novo `saneamento-service` registra a origem de sua pipeline no antigo pacote ML. Seu submódulo
+O `ml-service` foi retirado por decisão do time; o saneamento usa `saneamento-service` (#78).
+O histórico Git local do serviço retirado foi preservado para recuperação.
+O `saneamento-service` registra a origem de sua pipeline no antigo pacote ML. Seu submódulo
 disponibiliza a versão entregue em `main`; autenticação interna, container e integração Compose/AWS
 ainda precisam ser implementados antes de expor a API.
-Seu `AGENTS.md`, dono, contratos, Dockerfile e integração Compose ainda precisam ser definidos;
-o submódulo disponibiliza o código atual, sem adicionar um runtime ainda inexistente ao Compose.
 As atualizações de contexto dos serviços devem chegar ao `main` de cada repo antes de atualizar os
 ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks continuam a cargo dos donos.
 

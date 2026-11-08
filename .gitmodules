@@ -6,10 +6,6 @@
 	path = services/cadastro-service
 	url = ../cadastro-service.git
 	branch = main
-[submodule "services/ml-service"]
-	path = services/ml-service
-	url = ../ML-service.git
-	branch = main
 [submodule "services/Rag-Tools"]
 	path = services/Rag-Tools
 	url = ../Rag-Tools.git

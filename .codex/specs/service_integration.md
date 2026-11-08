@@ -30,7 +30,8 @@ Existing frontend delivery and retired-service cleanup checkpoints remain preser
 - Parent main: d29ae49. Gateway main: 11a1772. Cadastro main: 8d4874b. Rag-Tools: a4238d4.
 - Frontend main dd41309 adds the cleansing UI and direct server proxy. Adopted without dropping CI.
 - Saneamento main b339418 exposes /api/arquivos, /api/saneamentos and /api/saude; added as submodule.
-- ML-service fetch returns 404. No removal or replacement of its local data was performed.
+- ML-service was retired at the user's explicit request in favor of saneamento-service. Its clean
+  checkout and registration were removed without force; local Git history remains available.
 - Existing gateway forwards /v1/* only; source proxy limits requests to 1 MiB/responses to 2 MiB.
 - Existing frontend /api/saneamento/* calls SANEAMENTO_URL directly and omits Authorization.
 - Existing Cadastro startup requires CADASTRO_DATABASE_URL and applies PostgreSQL migrations.
