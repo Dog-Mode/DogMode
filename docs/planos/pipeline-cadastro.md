@@ -7,7 +7,10 @@
 | Autor | Miqueias (M3 — escrita e orquestração) |
 | Revisão | Miqueias (plano inteiro) · Yuri (seção **4. Contratos (revisão do Yuri)**) |
 
-Este plano se sustenta sozinho. **Onde o texto diz `busca-service`, leia `worker-service` (D30).** Referências do repositório: briefing e regras de domínio em `AGENTS.md`;
+Este plano se sustenta sozinho. **Registro histórico da D30: `busca-service` designava o antigo
+`worker-service`, cujo repositório e runtime foram retirados na tarefa #91.** O provedor atual dos
+contratos completos de leitura/enriquecimento requer acordo dos donos. Referências do repositório:
+briefing e regras de domínio em `AGENTS.md`;
 especificação do pipeline em `.claude/specs/cadastro_pipeline.md` (REQ-1 a REQ-33); diagrama em
 `docs/diagramas/cadastro_pipeline.png`; regras entre serviços em `.claude/rules/architecture.md`; carga
 inicial em `etl/AGENTS.md`. Aprovado em 2026-11-06; a implementação segue a ordem da seção 10, um PR

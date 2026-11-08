@@ -50,7 +50,7 @@ services:
       CADASTRO_PDM_SEMANTIC_REVISION: ${CADASTRO_PDM_SEMANTIC_REVISION:-}
       CADASTRO_PDM_SEMANTIC_DEVICE: ${CADASTRO_PDM_SEMANTIC_DEVICE:-cpu}
       CADASTRO_PDM_SEMANTIC_QUERY_PROMPT: ${CADASTRO_PDM_SEMANTIC_QUERY_PROMPT:-}
-      # Empty until the worker-service serves the search contracts: the local stub runs exact + keyword search.
+      # Empty keeps the local exact + keyword search stub; no material-search provider is configured.
       BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
       # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
       ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
@@ -59,15 +59,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-
-  # Read side of M3 (Yuri, D30). Internal only; health works without database or keys. The contract
-  # routes are pending in the worker-service, so the cadastro keeps BUSCA_SERVICE_URL empty (local stub)
-  # until they exist; then set BUSCA_SERVICE_URL=http://worker:8000 in .env.
-  worker:
-    build: ./services/worker-service
-    environment:
-      RAG_HOST: 0.0.0.0
-      RAG_PORT: "8000"
 
 volumes:
   postgres-data:
