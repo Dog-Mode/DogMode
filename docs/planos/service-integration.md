@@ -52,7 +52,7 @@ Service checkpoint commits must land in their repositories before publishing par
 The local Compose changes currently depend on those prepared service checkouts. Keep #78 open until
 persistence, actual cloud deployment and complete flow verification satisfy its remaining criteria.
 
-[Editable integration diagram](../diagrams/service-integration.drawio) — XML and references checked;
+[Editable integration diagram](../diagramas/service-integration.drawio) — XML and references checked;
 no rendered export. Cognito callback/logout, PKCE/session lifecycle and real browser checks passed under #71; domain integration remains #78.
 
 

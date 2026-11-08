@@ -111,7 +111,7 @@ flowchart LR
     A[Future approved microservice task roles] -.->|Deferred: issue 78| S
 ```
 
-See the [editable diagram](../../docs/diagrams/s3-project-files.drawio) and [tooling rules](AGENTS.md).
+See the [editable diagram](../../docs/diagramas/s3-project-files.drawio) and [tooling rules](AGENTS.md).
 XML/references are validated; no rendered diagram export is provided.
 
 References: [CloudFormation bucket](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-s3-bucket.html),

@@ -113,7 +113,7 @@ GitHub artifacts. Express Mode itself has no extra service fee. No fixed monthly
 coverage, budget alarm, authentication, live-backend integration or production availability is claimed.
 
 Flow: checks → tested container → ECR → image-only CloudFormation update → ECS Express → HTTPS.
-See the [editable diagram](../../docs/diagrams/frontend-ci-cd.drawio).
+See the [editable diagram](../../docs/diagramas/frontend-ci-cd.drawio).
 
 References: [Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html),
 [managed resources/defaults](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html),

@@ -162,7 +162,7 @@ flowchart LR
     G -.->|Chaves públicas| P
 ```
 
-Diagrama editável: [cognito-bootstrap.drawio](../../docs/diagrams/cognito-bootstrap.drawio).
+Diagrama editável: [cognito-bootstrap.drawio](../../docs/diagramas/cognito-bootstrap.drawio).
 
 Referências: [CloudFormation UserPool](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-userpool.html),
 [app client](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-userpoolclient.html),

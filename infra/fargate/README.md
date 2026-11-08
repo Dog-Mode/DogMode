@@ -112,7 +112,7 @@ flowchart LR
 ```
 
 The pending RDS/domain-service integration is shown in the
-[editable diagram](../../docs/diagrams/fargate-bootstrap.drawio). The XML is validated; no rendered
+[editable diagram](../../docs/diagramas/fargate-bootstrap.drawio). The XML is validated; no rendered
 export is included. The implementation spec is mirrored under `.codex/specs/` and `.claude/specs/`.
 
 References: [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html),

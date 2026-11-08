@@ -517,7 +517,7 @@ GET/POST/PUT/DELETE no quadro indicam consulta e mutação, não definem ainda e
 GET não altera materiais; abertura de pedido e respostas de esclarecimento precisam de comandos próprios,
 mesmo quando iniciam consulta. “Trigger com API” não define ainda webhook, trigger de banco ou fila.
 
-Diagrama histórico da divisão anterior: [arquitetura do time](docs/diagrams/team-architecture.drawio).
+Diagrama histórico da divisão anterior: [arquitetura do time](docs/diagramas/team-architecture.drawio).
 Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado acima.
 
 ### Pendências de integração
