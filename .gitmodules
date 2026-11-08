@@ -14,3 +14,7 @@
 	path = services/saneamento-service
 	url = ../saneamento-service.git
 	branch = main
+[submodule "services/frontend"]
+	path = services/frontend
+	url = ../frontend.git
+	branch = main

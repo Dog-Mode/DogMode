@@ -347,15 +347,20 @@ Sem emissor/app client configurados, apenas health é público
 e as demais rotas falham fechadas. A integração com um provedor de busca de materiais e a escolha de broker continuam
 pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
+O Compose também sobe o `frontend` em `http://127.0.0.1:3000` (`FRONTEND_PORT`), no modo `mock` por
+padrão (`FRONTEND_DATA_MODE`): os dados do desafio rodam no navegador e nada chega a um backend.
+No modo `api`, o proxy do próprio frontend chama só o gateway (`http://gateway:8080`); as rotas fora do
+health exigem o login do F7. `GET /health` do frontend responde sem depender do gateway.
+
 ### Repositórios adicionados como submódulos
 
-**Hosting do frontend:** a aplicação Next.js 16 / Node 24 de Miqueias no repo
+**Hosting do frontend:** a aplicação Next.js 16 / Node 24 de Miqueias no submódulo `services/frontend`, repo
 [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) usa seu container standalone no ECS Express,
 no cluster/VPC existentes em `us-east-1`, com HTTPS gerenciado e uma task em estado estável.
-O bootstrap público serve a aplicação real em modo mock, sem login ou gateway configurado;
+O bootstrap público serve a aplicação real em modo mock, com login Cognito verificado e integração de domínio pendente;
 infraestrutura, custos e limites em [`infra/frontend-ecs/README.md`](infra/frontend-ecs/README.md).
 O CI/CD em um único YAML está nas tarefas #88 e frontend#12; o teste remoto do novo deploy passou
-com OIDC, ECR, rollout e HTTPS verificados. F7 e #78 continuam responsáveis pela autenticação e integração.
+com OIDC, ECR, rollout e HTTPS verificados. F7 registra a autenticação; #78 acompanha a integração de domínio.
 
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,
@@ -381,6 +386,7 @@ mergeada em `main` do serviço.
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; login público verificado; integração de domínio pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
+| `frontend` | Miqueias | Node 24 / npm / Next.js 16 (App Router) / React 19 / TypeScript strict / Tailwind 4 / Motion; Vitest + Playwright | Interface no navegador: cadastro individual (busca de classe, atributos PDM, checagem de duplicidade e as três saídas) e cadastro em lote; tela de saneamento em andamento (FE6). Modo `mock` (padrão) roda sobre os dados do desafio sem backend; modo `api` fala só com o gateway pelo proxy `/api/gw` | Nenhum: não grava dado mestre; toda gravação vai ao `cadastro-service` pelo gateway | [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) |
 
 O `worker-service` foi retirado de `services/` e do Compose após a exclusão de seu repositório
 (tarefa #91). O Rag-Tools atende às leituras PDM implementadas; os contratos completos de busca de
@@ -444,10 +450,9 @@ Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos,
 escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
 leitura: `docs/planos/worker-service-busca.md`.
 
-O repositório do frontend é [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend), sob responsabilidade
-de Miqueias, com Node 24 / npm / Next.js 16 / React 19. Cadastro individual e lote já existem em modo
-mock. O cliente fala apenas com o gateway por seu proxy de mesma origem; login e integração real
-continuam pendentes. O AGENTS.md do próprio frontend é a fonte de verdade da stack e convenções.
+O frontend (`services/frontend`, Miqueias) fala apenas com o gateway e não é dono de dados mestres.
+Login Cognito e hosting ECS estão verificados; integração de domínio continua em #78.
+O AGENTS.md do próprio frontend é a fonte de verdade da stack e convenções.
 
 ### Pipeline alvo atualizada pelo time
 
@@ -514,7 +519,7 @@ Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado
 
 ### Pendências de integração
 
-Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
+Stacks e convenções; contratos de Auth e identidade propagada; endpoints e payloads;
 acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
 limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
 dos donos dos dois lados antes de implementar. O Compose no raiz executa gateway, Cadastro e PostgreSQL; os fluxos completos com autenticação e busca ainda não foram

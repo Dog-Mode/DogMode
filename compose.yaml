@@ -11,6 +11,19 @@ services:
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
 
+  # Browser UI (Miqueias). Mock mode by default: the challenge data runs in the browser and nothing
+  # reaches a backend. In api mode its server-side proxy (/api/gw) calls only the gateway.
+  frontend:
+    build: ./services/frontend
+    environment:
+      FRONTEND_DATA_MODE: ${FRONTEND_DATA_MODE:-mock}
+      GATEWAY_URL: http://gateway:8080
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - gateway
+
   # Shared PostgreSQL instance, one schema and one role per service (plan D1). No published port:
   # only services on the Compose network reach it.
   postgres:
