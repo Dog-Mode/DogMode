@@ -75,3 +75,31 @@ Verification: real ETL25/25, real S3 Cadastro HTTP/auth/PDM reads, both real Son
 Saneamento S3 run with verified outputs (23554 ->21129 proposed materials,1803 groups). Template
 validation and boundary self-check pass. Template not applied: private frontend routing, durable
 Saneamento jobs, shared approved publication and cloud flow checks remain rollout gates.
+
+
+## Durable Saneamento HTTP execution state (REQ-6)
+Persist versioned job JSON under the existing audit prefix `_http/<session>.json`, using the current
+local/S3 adapter. Keep the public payload and authenticated shared-User workspace unchanged. Persist
+initial state before202, periodically renew active leases, persist terminal state before exposing it.
+Completed direct/agent jobs remain queryable/listable/downloadable after process restart.
+A worker missing for120s is reported interrupted; never replay the pipeline/LLM automatically.
+A rolling deployment must not mark another process's fresh lease interrupted. Missing legacy agent
+records may fall back to the existing session audit; unreadable durable records return503, not404.
+Original workbooks and approval/publication rules do not change. S3/local first-create guards session
+collisions. Heartbeats every30s; terminal persistence waits for any heartbeat IO before writing.
+
+Plan checks: API memory atsrc/api.py:150 loses direct jobs onrestart (blocker: persist both modes);
+raw exception atapi.py:194 can expose provider details (serious: generic HTTP job error);
+rolling tasks overlap (serious:120s lease, no process-start interruption heuristic);
+write failure before acceptance (blocker:503/no work started), after work (error/no false success).
+No external queue/automatic retry: interrupted jobs require explicit new request, outputs are proposals.
+Shared taskIAM cannot isolate containers (accepted existing one-task boundary).
+
+Tests: direct+agent restart/list/download, queued/live/expired leases, authentication before reads,
+initial/final persistence failure, collision, malformed records, local/S3 parity and no secret-bearing
+exception in the job response. Run existing API/auth/storage tests inside the locked Docker test image.
+
+Durable-job checkpoint verified:210 credential-free service tests passed, including shutdown,
+expired leases and no false completion on failed final writes. Real S3 conditional reservation,
+recovery and SSE-S3 passed; only synthetic test versions removed. No ECS task-role verification
+or integrated cloud rollout is claimed by these checks.

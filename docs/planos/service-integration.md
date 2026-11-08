@@ -54,3 +54,11 @@ persistence, actual cloud deployment and complete flow verification satisfy its 
 
 [Editable integration diagram](../diagrams/service-integration.drawio) — XML and references checked;
 no rendered export. Cognito callback/logout, PKCE/session lifecycle and real browser checks passed under #71; domain integration remains #78.
+
+
+Saneamento durable HTTP execution state is checkpointed in its service repository. Initial state is
+reserved atomically before202, active jobs renew a30s heartbeat, and stale120s leases report
+interruption without replay. Completed direct and agent jobs remain in history after restarts.
+State corruption/access failure returns503; unavailable terminal writes do not report success.
+Credential-free suite210passed; actual S3 reservation conflict/encryption/recovery passed with
+synthetic objects removed. No deployment task-role access was inferred from operator checks.

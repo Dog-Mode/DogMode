@@ -16,7 +16,7 @@
         <mxCell id="cadastro" value="Cadastro /v1/* | CSV snapshot | SQLite only in memory" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="800" y="100" width="200" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="saneamento" value="Saneamento /api/* | proposals and audit" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="saneamento" value="Saneamento /api/* | proposals, audit and durable jobs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="800" y="300" width="200" height="80" as="geometry" />
         </mxCell>
         <mxCell id="browser-frontend" value="Same-origin requests" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="browser" target="frontend">

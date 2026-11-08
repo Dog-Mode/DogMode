@@ -146,8 +146,9 @@ master publication or automatic approval. All LLM stages use Sonnet5.5; the opti
 keeps its deterministic template. Cadastro polls every five seconds to reduce snapshot reads while idle.
 
 This preparation **does not enable the frontend network path**: ingress remains operator /32 only.
-Stable private routing/security-group access, durable Saneamento jobs and shared approved publication
-are still rollout gates. Do not enable the integrated task before those runtime checks are complete.
+Durable Saneamento HTTP jobs passed local restart/shutdown and real S3 record checks. Stable private
+routing/security-group access and shared approved publication remain rollout gates. Do not enable
+the integrated task before those runtime checks are complete.
 
 Verification: `python3 infra/fargate/verify_template.py` checks both modes' port/secret/IAM boundaries;
 CloudFormation `validate-template` passed. These checks do not prove deployed IAM or health. Existing
