@@ -55,11 +55,12 @@ BEGIN;
 SET ROLE gateway_owner;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 \i /opt/bootstrap/migrations/001_application_users.sql
+\i /opt/bootstrap/migrations/002_user_profile.sql
 REVOKE ALL ON SCHEMA gateway FROM PUBLIC;
 REVOKE ALL ON gateway.application_users FROM PUBLIC;
 GRANT USAGE ON SCHEMA gateway TO gateway_app;
 GRANT SELECT, INSERT ON gateway.application_users TO gateway_app;
-GRANT UPDATE (last_seen_at) ON gateway.application_users TO gateway_app;
+GRANT UPDATE (last_seen_at, name, email) ON gateway.application_users TO gateway_app;
 RESET ROLE;
 
 SELECT pg_get_userbyid(c.relowner) = 'gateway_owner' AS table_owner_safe

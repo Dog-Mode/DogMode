@@ -8,9 +8,9 @@ subnet, security group or persistent ECS service. Existing bootstrap ECR storage
 The PostgreSQL17 image connects using `verify-full` and the public AWS RDS CA bundle. Master credentials
 are injected only into this bootstrap task. It creates `dogmode_users`, non-login `gateway_owner` and
 login `gateway_app`, verifies existing ownership/privileges and unsafe SQL logging, then applies the
-canonical `gateway-service/migrations/001_application_users.sql` under the owner role.
+ordered canonical SQL files from `gateway-service/migrations/` under the owner role.
 
-Runtime gets CONNECT, schema USAGE, table SELECT/INSERT and UPDATE(last_seen_at) only. No DELETE,
+Runtime gets CONNECT, schema USAGE, table SELECT/INSERT and UPDATE(last_seen_at, name, email) only. No DELETE,
 identity UPDATE, DDL or role management. No material/PDM database is recreated. The schema/grants run
 transactionally. Do not change an existing role/database owner to make a failed bootstrap pass.
 

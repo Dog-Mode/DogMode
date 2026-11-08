@@ -6,6 +6,8 @@ SELECT current_user = 'gateway_app'
    AND has_table_privilege(current_user, 'gateway.application_users', 'SELECT')
    AND has_table_privilege(current_user, 'gateway.application_users', 'INSERT')
    AND has_column_privilege(current_user, 'gateway.application_users', 'last_seen_at', 'UPDATE')
+   AND has_column_privilege(current_user, 'gateway.application_users', 'name', 'UPDATE')
+   AND has_column_privilege(current_user, 'gateway.application_users', 'email', 'UPDATE')
    AND NOT has_column_privilege(current_user, 'gateway.application_users', 'cognito_subject', 'UPDATE')
    AND NOT has_table_privilege(current_user, 'gateway.application_users', 'DELETE')
    AND NOT has_database_privilege(current_user, current_database(), 'CREATE')

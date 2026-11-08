@@ -78,6 +78,11 @@
       "Default": "",
       "AllowedPattern": "^$|^sg-[a-f0-9]+$",
       "Description": "Existing frontend task group permitted to reach the private gateway."
+    },
+    "CognitoLoginUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Trusted Cognito managed login origin for authenticated user profile synchronization."
     }
   },
   "Conditions": {
@@ -507,6 +512,12 @@
                     "Ref": "AWS::NoValue"
                   }
                 ]
+              },
+              {
+                "Name": "COGNITO_LOGIN_URL",
+                "Value": {
+                  "Ref": "CognitoLoginUrl"
+                }
               }
             ],
             "HealthCheck": {
