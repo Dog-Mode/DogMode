@@ -1,5 +1,14 @@
 # Hackathon VX · Desafio 01 — Cadastro e saneamento de materiais
 
+## Latest handoff — feat/integracao_deploy
+
+The user requested publishing the current work for Matheus to deploy, stopping additional validation.
+Read [`REPASSE-MATHEUS`](docs/deploy/REPASSE-MATHEUS.md) first: Cognito frontend integration and private
+CSV/S3 persistence are now implemented in this branch. Earlier audit notes about missing source
+are historical. AWS rollout/permissions and real-user login were not verified here. For this handoff,
+the user-requested branch pins the unmerged service feature commits so the exact combination can
+be fetched; this is a task-specific exception to the usual main-only parent-pointer delivery rule.
+
 ## Current implementation direction — 2026-11-08
 
 User-approved Busca/Enriquecimento scope supersedes historical worker ownership below: keep the
@@ -12,6 +21,13 @@ Payloads in `contracts/` remain unchanged. Architecture and checks:
 Optional S3 read support follows an approved immutable execution pointer plus approved append-only
 publications. S3 publication/consolidation/promotion, browser authentication and production deployment
 remain separate deliveries. Never imply that the 15-column CSV alone proves attribute identity.
+
+Integration/deploy checkpoint: `feat/integracao_deploy` includes current parent main `56c9ebc`
+and the preserved native modules/assisted frontend. Read
+[`deployment readiness`](docs/deploy/integracao-busca-enriquecimento.md) before publishing: team cards
+record deployed Cognito/hosting and CSV/S3 persistence whose source checkpoints are not yet available
+in this clone. Do not overwrite that environment with the PostgreSQL-only revision or infer AWS
+readiness from the local integration tests. Service gitlinks stay on merged main until delivery.
 
 Briefing para agentes. Fontes, em `desafio/`:
 `Hackathon VX · Desafio 01 — Dossiê do problema ….pdf` (40 p., a fonte mais detalhada),

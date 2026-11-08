@@ -57,3 +57,17 @@ Verify with tampering/truncation/missing summary, credentials in payload, concur
 and mid-run audit failures, source errors, timeout/step budgets, real SDK transport usage, DB linkage
 and a bounded paid Claude smoke using the explicitly loaded local environment. The live smoke uses
 an illustrative attachment, proposes values only, and neither calls real catalogs nor writes materials.
+
+
+## Reintegracao e auditoria de deploy (2026-11-08)
+
+Retomar a partir de origin/main 56c9ebc em feat/integracao_deploy, preservando os commits anteriores.
+Nenhum contrato HTTP novo nem deploy AWS nesta etapa. A verificacao inclui imagens/Compose isolados,
+PostgreSQL descartavel e fluxo browser. O relatorio docs/deploy/integracao-busca-enriquecimento.md
+registra os bloqueios e as evidencias. Artefatos de teste/logs ficam fora do contexto Docker.
+
+Ataque ao plano: os cards #71/#79/#88/#78 e cadastro-service#20 registram fontes locais ainda nao
+publicadas, incluindo login e store CSV/S3. Os commits citados nao existem neste clone. Nao tratar
+o checkout como fonte do ambiente implantado nem criar RDS de materiais para contornar a ausencia.
+Aceite desta etapa e reintegracao local verificada e diagnostico concreto; deploy permanece bloqueado
+ate receber essas fontes e validar juntos login, persistencia, busca, aprovacao e auditoria duravel.

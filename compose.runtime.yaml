@@ -1,0 +1,68 @@
+# Standalone runtime without a persistent SQL database. Cloud credentials come from the task role.
+services:
+  frontend:
+    build: ./services/frontend
+    environment:
+      FRONTEND_DATA_MODE: api
+      GATEWAY_URL: http://gateway:8080
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_APP_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-}
+      COGNITO_LOGIN_URL: ${COGNITO_LOGIN_URL:-}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - gateway
+  gateway:
+    build: ./services/gateway-service
+    environment:
+      GATEWAY_BIND_ADDR: 0.0.0.0:8080
+      RUST_LOG: ${RUST_LOG:-info}
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_APP_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-}
+      CADASTRO_SERVICE_URL: http://cadastro:8000
+      SANEAMENTO_SERVICE_URL: ${SANEAMENTO_SERVICE_URL:-}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - cadastro
+  cadastro:
+    build:
+      context: ./services/cadastro-service
+      args:
+        CADASTRO_S3_EXTRA: "1"
+        PDM_SEMANTIC_EXTRA: ${PDM_SEMANTIC_EXTRA:-}
+      additional_contexts:
+        ragtools: ./services/Rag-Tools
+    environment:
+      CADASTRO_DATABASE_URL: ""
+      CADASTRO_ESTADO_URI: ${CADASTRO_ESTADO_URI:-file:///estado/estado.zip}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      CADASTRO_BIND_ADDR: 0.0.0.0:8000
+      CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
+      CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
+      CADASTRO_LLM_MODEL_ENRIQUECE: ${CADASTRO_LLM_MODEL_ENRIQUECE:-}
+      CADASTRO_ENRIQUECE_FONTES_PATH: ${CADASTRO_ENRIQUECE_FONTES_PATH:-}
+      CADASTRO_ENRIQUECE_AUDITORIA: ${CADASTRO_ENRIQUECE_AUDITORIA:-/auditoria/enriquecimento}
+      ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
+      CADASTRO_BUSCA_BACKEND: ${CADASTRO_BUSCA_BACKEND:-lsa}
+      CADASTRO_BUSCA_S3_VIGENTE: ${CADASTRO_BUSCA_S3_VIGENTE:-}
+      CADASTRO_BUSCA_S3_NOVOS: ${CADASTRO_BUSCA_S3_NOVOS:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+    volumes:
+      - cadastro-estado:/estado
+      - cadastro-auditoria:/auditoria
+      - ./contracts:/contracts:ro
+      - ./services/cadastro-service/config:/config:ro
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  cadastro-estado:
+  cadastro-auditoria:
