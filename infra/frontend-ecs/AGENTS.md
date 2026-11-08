@@ -5,7 +5,8 @@ Matheus, infrastructure/DevOps; Iran coordinates CI/CD. Miqueias owns the fronte
 
 ## Responsibility
 Host the existing Next.js standalone image on ECS Express Mode and configure scoped GitHub deployment.
-Browser authentication and service integration are later tasks.
+F7 adds optional public Cognito runtime parameters; service integration stays in #78.
+Read the Cognito README for local verification versus public rollout status.
 
 ## Stack
 CloudFormation JSON, installed AWS/GitHub CLI and Docker. No CI helper scripts or new local tools.

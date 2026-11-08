@@ -27,6 +27,21 @@ limits and measured about 49 MiB idle memory; this is a development sizing check
 Express-managed rolling deployment may briefly overlap task revisions. Node's writable cache remains
 ephemeral; no database, shared cache or application persistence is introduced.
 
+## Browser authentication runtime parameters
+
+F7 adds `CognitoIssuer`, `CognitoClientId`, `CognitoLoginUrl` and `FrontendPublicUrl` (all empty by
+default). Supply all four together, using Cognito stack outputs and this frontend's actual HTTPS
+origin, without a trailing slash. The template injects only public identifiers; no password,
+refresh token or internal credential is a CloudFormation parameter. Existing image-only CI preserves
+all parameters with `UsePreviousValue`; its deployment permissions remain main-only.
+
+Review an UPDATE change set before applying the environment configuration. It must not replace
+existing resources or change IAM/network scope. Publish the implemented `/auth/callback` and
+`/auth/logout` pages, then update the Cognito callback/logout parameters to that exact public origin.
+The current Cognito client is configured for localhost verification, not the public deployment.
+The template changes here are prepared and AWS-validated; they have not changed the running frontend.
+Local auth evidence and invitation procedure: [Cognito](../cognito/README.md).
+
 ## Bootstrap and review gates
 
 1. Verify the corrected AWS account/profile and region, current cluster, default VPC/public subnet

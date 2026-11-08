@@ -17,9 +17,8 @@ The execution role may pull this repository's images and write this log group's 
 authorization requires a wildcard resource; no application task role is granted.
 
 No VPC, subnet, route, NAT gateway, load balancer, RDS instance, domain-service container or frontend
-is created here. Existing workshop networking and machines are untouched. The confirmed database
-target is **one RDS PostgreSQL instance with separate PDM and registration databases**; Cadastro's
-current single-database implementation still needs adapting before that integration.
+is created here. Existing workshop networking and machines are untouched. RDS is retained for future user data; the two unused material/PDM databases were removed.
+Cadastro persistence and domain-service rollout remain in #78.
 
 ## Parameters
 
@@ -30,10 +29,16 @@ current single-database implementation still needs adapting before that integrat
 | `SubnetIds` | Existing public subnets in that VPC; select two different availability zones. |
 | `HealthAccessCidr` | Verified public operator IPv4 address with `/32`; no broad CIDR is accepted. |
 | `GatewayImageDigest` | Empty for prerequisites; set to a published `sha256:` digest to create the task/service. |
+| `CognitoIssuer`, `CognitoClientId` | Supply both from Cognito stack outputs, or leave both empty to fail closed. No secret. |
 
 Do not commit deployment outputs, account-specific identifiers, IP addresses or credentials. Keep
 the deployment parameter JSON outside this repository. Obtain its real values from the selected
 account; never replace missing values with examples or another team's resources.
+
+The optional Cognito parameters are injected as `COGNITO_ISSUER` and `COGNITO_APP_CLIENT_ID`.
+Image-only CI preserves them with `UsePreviousValue`. These source changes are validated but have
+not reconfigured the running gateway. Authentication alone does not configure private upstreams;
+that network/runtime work remains #78. See [browser authentication evidence](../cognito/README.md).
 
 ## Deployment
 

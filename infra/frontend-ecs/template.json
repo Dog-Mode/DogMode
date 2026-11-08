@@ -34,6 +34,26 @@
       "Default": "",
       "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
       "Description": "Tested ECR digest. Empty provisions prerequisites without starting a frontend."
+    },
+    "CognitoIssuer": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Public Cognito user-pool issuer."
+    },
+    "CognitoClientId": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Public browser app client ID; no secret."
+    },
+    "CognitoLoginUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Cognito hosted login HTTPS origin."
+    },
+    "FrontendPublicUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Exact application origin without a trailing slash."
     }
   },
   "Conditions": {
@@ -409,6 +429,30 @@
             {
               "Name": "FRONTEND_DATA_MODE",
               "Value": "mock"
+            },
+            {
+              "Name": "COGNITO_ISSUER",
+              "Value": {
+                "Ref": "CognitoIssuer"
+              }
+            },
+            {
+              "Name": "COGNITO_CLIENT_ID",
+              "Value": {
+                "Ref": "CognitoClientId"
+              }
+            },
+            {
+              "Name": "COGNITO_LOGIN_URL",
+              "Value": {
+                "Ref": "CognitoLoginUrl"
+              }
+            },
+            {
+              "Name": "FRONTEND_PUBLIC_URL",
+              "Value": {
+                "Ref": "FrontendPublicUrl"
+              }
             }
           ]
         },
@@ -491,6 +535,107 @@
           "Endpoint"
         ]
       }
+    }
+  },
+  "Rules": {
+    "CompleteAuthenticationConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoIssuer"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoClientId"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoLoginUrl"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "FrontendPublicUrl"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoLoginUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "FrontendPublicUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Provide every authentication parameter or leave all empty."
+        }
+      ]
     }
   }
 }

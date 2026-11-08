@@ -26,6 +26,16 @@
       "Default": "",
       "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
       "Description": "Published ECR digest. Empty creates only prerequisites; set after image push."
+    },
+    "CognitoIssuer": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Cognito user-pool issuer for access-token validation."
+    },
+    "CognitoClientId": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Allowed browser app client ID; no secret."
     }
   },
   "Conditions": {
@@ -283,6 +293,18 @@
               {
                 "Name": "RUST_LOG",
                 "Value": "info"
+              },
+              {
+                "Name": "COGNITO_ISSUER",
+                "Value": {
+                  "Ref": "CognitoIssuer"
+                }
+              },
+              {
+                "Name": "COGNITO_APP_CLIENT_ID",
+                "Value": {
+                  "Ref": "CognitoClientId"
+                }
               }
             ],
             "HealthCheck": {
@@ -412,6 +434,67 @@
       "Value": {
         "Ref": "TaskDefinition"
       }
+    }
+  },
+  "Rules": {
+    "CompleteAuthenticationConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoIssuer"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoClientId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Provide every authentication parameter or leave all empty."
+        }
+      ]
     }
   }
 }
