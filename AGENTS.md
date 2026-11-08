@@ -1,5 +1,18 @@
 # Hackathon VX · Desafio 01 — Cadastro e saneamento de materiais
 
+## Current implementation direction — 2026-11-08
+
+User-approved Busca/Enriquecimento scope supersedes historical worker ownership below: keep the
+current PDM fixed, without PDM uploads or version management. Separate native modules in
+`cadastro-service` own retrieval (Rag-Tools exact/BM25/explicit LSA or configured neural) and bounded
+Claude enrichment. Cadastro retains orchestration, decisions and approved writes. The deleted worker
+is not recreated; its historical local gitlink is preserved, but its Compose runtime is removed.
+Payloads in `contracts/` remain unchanged. Architecture and checks:
+`.codex/specs/busca_enriquecimento.md`, `services/cadastro-service/docs/busca-enriquecimento.md`.
+Optional S3 read support follows an approved immutable execution pointer plus approved append-only
+publications. S3 publication/consolidation/promotion, browser authentication and production deployment
+remain separate deliveries. Never imply that the 15-column CSV alone proves attribute identity.
+
 Briefing para agentes. Fontes, em `desafio/`:
 `Hackathon VX · Desafio 01 — Dossiê do problema ….pdf` (40 p., a fonte mais detalhada),
 `Hackathon_VX_Desafio01_Guia_Executivo.pdf` (7 p.) e `User Stories/*.png`. Se este arquivo e os PDFs
