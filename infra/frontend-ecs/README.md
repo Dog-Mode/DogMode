@@ -8,7 +8,8 @@ scaling and monitoring resources. The existing gateway service is independent.
 
 Tasks: [parent #88](https://github.com/Dog-Mode/DogMode/issues/88) and
 [frontend #12](https://github.com/Dog-Mode/frontend/issues/12). Miqueias owns the application stack;
-Matheus owns this DevOps delivery, with Iran coordinating CI/CD. No frontend submodule is added.
+Matheus owns this DevOps delivery, with Iran coordinating CI/CD. The application is now registered at `services/frontend`; its prepared authentication/CI history
+is preserved in the feature checkout.
 
 ## Scope and configuration
 

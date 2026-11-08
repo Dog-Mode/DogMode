@@ -326,20 +326,22 @@ As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta
 (padrão `8080`) e `RUST_LOG` ajusta o log (padrão `info`). Se a porta estiver ocupada, use, por exemplo,
 `GATEWAY_PORT=18080 docker compose up --build`.
 
-O Compose também sobe o PostgreSQL (`pgvector/pgvector:0.8.0-pg17`, um schema e um usuário por serviço:
-`cadastro`/`cadastro_app` e `busca`/`busca_app`, criados por `infra/postgres/init/01-schemas.sh`) e o
-`cadastro-service`. O schema legado `busca` é preservado; nenhum worker é iniciado. Os dois **não publicam porta**: só o gateway é exposto, e toda chamada a um serviço
-interno exige `X-Internal-Token` (variável `INTERNAL_SERVICE_TOKEN`, mesmo valor no gateway e nos
-serviços). As senhas, o token e a `ANTHROPIC_API_KEY` vêm do `.env` local (modelo em `.env.example`);
-sem `ANTHROPIC_API_KEY` ou `INTERNAL_SERVICE_TOKEN` o `cadastro-service` não sobe e diz o que configurar.
-Carga inicial do `cadastro-service` (uma vez, com o stack no ar e o SQLite gerado pelo `etl/`), depois
-reinicie o serviço para recarregar o PDM:
+O Compose executa `cadastro-service` e `saneamento-service` apenas na rede interna. Toda chamada de
+domínio exige `X-Internal-Token`, mais a identidade User validada pelo gateway. O Cadastro em #20 foi
+adaptado para snapshots CSV duráveis, locais no Compose e no S3 na AWS; SQLite é apenas uma projeção
+de consulta em memória. Não existe container PostgreSQL no Compose atual. Volumes antigos não são
+apagados automaticamente. Antes de subir Cadastro, publique a carga inicial no volume `cadastro-data`:
 
 ```bash
 docker compose run --rm -v "$(pwd)/etl/data/processed:/seed:ro" cadastro /app/.venv/bin/cadastro-importar --sqlite /seed/materiais.sqlite
-docker compose restart cadastro
-docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python scripts/demo.py   # demonstração
 ```
+
+O comando exige a saída real do ETL, ainda ausente neste checkout. Não substitua a carga por dados
+sintéticos sem identificar explicitamente o ambiente de teste. Variáveis e limites em
+`services/cadastro-service/AGENTS.md`; o contrato compartilhado de S3 e suas fases ficam em
+[`services/saneamento-service/AGENTS.md`](services/saneamento-service/AGENTS.md). O snapshot privado do
+Cadastro não substitui a base vigente CSV nem os novos cadastros JSON desse contrato. A publicação
+e integração AWS continuam em #78.
 
 O gateway valida access tokens do Cognito e encaminha `/v1/*` a Cadastro quando configurado.
 O login F7 foi implementado e verificado no frontend público; a integração de domínio permanece em #78.
@@ -347,8 +349,9 @@ Sem emissor/app client configurados, apenas health é público
 e as demais rotas falham fechadas. A integração com um provedor de busca de materiais e a escolha de broker continuam
 pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
-O Compose também sobe o `frontend` em `http://127.0.0.1:3000` (`FRONTEND_PORT`), no modo `mock` por
-padrão (`FRONTEND_DATA_MODE`): os dados do desafio rodam no navegador e nada chega a um backend.
+O Compose também sobe o `frontend` em `http://127.0.0.1:3000` (`FRONTEND_PORT`), no modo `api` por
+padrão (`FRONTEND_DATA_MODE`), que exige login e backend configurados. `mock` continua disponível
+explicitamente para demonstrar os dados do desafio no navegador.
 No modo `api`, o proxy do próprio frontend chama só o gateway (`http://gateway:8080`); as rotas fora do
 health exigem o login do F7. `GET /health` do frontend responde sem depender do gateway.
 
@@ -385,7 +388,7 @@ mergeada em `main` do serviço.
 | `saneamento-service` | Responsável a confirmar | Python 3.11 / FastAPI / MCP / pandas / scikit-learn | API assíncrona de saneamento, pipeline determinística e agente; integração autenticada pelo gateway em andamento (#78) | Propostas, arquivos de resultado e auditoria em disco ou S3; não altera a base original | [Dog-Mode/saneamento-service](https://github.com/Dog-Mode/saneamento-service) |
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; login público verificado; integração de domínio pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
-| `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
+| `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / snapshots CSV no S3 | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (snapshot privado do Cadastro) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `frontend` | Miqueias | Node 24 / npm / Next.js 16 (App Router) / React 19 / TypeScript strict / Tailwind 4 / Motion; Vitest + Playwright | Interface no navegador: cadastro individual (busca de classe, atributos PDM, checagem de duplicidade e as três saídas) e cadastro em lote; tela de saneamento em andamento (FE6). Modo `mock` (padrão) roda sobre os dados do desafio sem backend; modo `api` fala só com o gateway pelo proxy `/api/gw` | Nenhum: não grava dado mestre; toda gravação vai ao `cadastro-service` pelo gateway | [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) |
 
 O `worker-service` foi retirado de `services/` e do Compose após a exclusão de seu repositório

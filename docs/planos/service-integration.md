@@ -1,14 +1,18 @@
 # Local frontend and service integration
 
-Task #78 connects the delivered service APIs; browser Cognito login follows in #71. The current
-implementation uses the existing APIs and local stores. It does not decide Cadastro's AWS
-PostgreSQL-versus-S3 persistence or claim a deployed backend.
+Task #78 connects the delivered service APIs. Cognito login from #71 is deployed and Matheus verified
+it publicly. Matheus confirmed S3 persistence; Cadastro#20 removes its PostgreSQL runtime dependency.
+The Saneamento S3 briefing is canonical in `services/saneamento-service/AGENTS.md`; `CLAUDE.md` points there.
 
-The sibling `../frontend` checkout builds the Next.js service in Compose. Set the required variables
-from `.env.example`, including the existing Cognito issuer/client and shared internal token. No real
-credentials belong in source. `docker compose up --build` starts frontend, gateway, Cadastro,
-Saneamento and PostgreSQL. The frontend is on loopback port 3000, gateway on 8080; domain services
-publish no host ports. Existing PostgreSQL data and Saneamento runs use separate named volumes.
+The `services/frontend` submodule contains the prepared Next.js app. Compose runs frontend, gateway,
+Cadastro and Saneamento, with only loopback frontend/gateway ports. Seed the Cadastro snapshot explicitly
+before starting the service, as described in the root AGENTS.md. Named volumes preserve local Cadastro
+snapshots and Saneamento runs. Old PostgreSQL volumes are left intact; no database service is started.
+
+Cadastro's private state uses a ZIP of typed CSV tables, committed with S3 ETag conditions (local CAS
+for development). SQLite is only an in-memory query projection. This archive is not the shared approved
+material CSV: immutable new-registration JSON publication, current-base synchronization, human approval
+and consolidation remain pending under the Saneamento briefing. No cloud backend rollout is claimed.
 
 Frontend `GATEWAY_URL` handles both backends. `/api/gw/v1/*` forwards to the gateway's `/v1/*` and
 Cadastro. `/api/saneamento/*` forwards to `/saneamento/api/*`, then Saneamento's `/api/*`. The same
@@ -25,14 +29,16 @@ The direct cleansing mode needs no LLM credentials. Agent mode uses the configur
 Source files remain intact and outputs are proposals requiring human approval. The analyst workspace
 is shared among User accounts; cross-company isolation is not implemented.
 
-Verification: gateway authentication suite and routing tests; frontend typecheck/lint and 123 tests;
-Saneamento container build plus 11 targeted authentication/API tests and Ruff. Container HTTP checks
-exercise public health, rejected unauthenticated calls and trusted internal access. These are local
-checks, not a real-browser Cognito login or an AWS/S3 deployment. Real provider/data tests were not run.
+Verification: previous gateway/frontend/Saneamento authentication and routing checks remain preserved.
+Cadastro's complete suite passed (273 tests / 2 real-provider skips), including cancellation and user-scoped idempotency. The production image builds and is exercised with a synthetic
+ETL seed. Real S3 CLI checks passed: SSE-S3, first-create conflict, conditional replacement, stale ETag
+rejection and exact VersionId recovery. Only uniquely named synthetic test versions were deleted.
+These checks do not prove application-task IAM or the end-to-end cloud integration. Source workbooks
+referenced under Saneamento `data/` are gitignored and absent here; the project bucket is empty.
 
 Service checkpoint commits must land in their repositories before publishing parent gitlink updates.
 The local Compose changes currently depend on those prepared service checkouts. Keep #78 open until
 persistence, actual cloud deployment and complete flow verification satisfy its remaining criteria.
 
 [Editable integration diagram](../diagrams/service-integration.drawio) — XML and references checked;
-no rendered export. Cognito callback/logout, PKCE/session lifecycle and real browser checks remain #71.
+no rendered export. Cognito callback/logout, PKCE/session lifecycle and real browser checks passed under #71; domain integration remains #78.

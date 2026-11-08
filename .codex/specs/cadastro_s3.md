@@ -24,7 +24,7 @@ Analogue: store/db.py's transaction boundary and importacao/etl.py's typed seed 
   auth and exact preservation cases. Document limits and seed provenance. No partial PR.
 
 ## Interface
-CADASTRO_STORAGE_URI points to a local snapshot path or s3://bucket/cadastro/state.zip.
+CADASTRO_STORAGE_URI points to a local snapshot path or s3://bucket/arquivos_sanitizados/cadastro/state.zip.
 The archive has one UTF-8 CSV per table, schema version and per-column type metadata. Null is the escaped
 sentinel \\N; text backslashes are escaped, so null/empty/literal \\N round-trip distinctly.
 API contracts stay unchanged. Snapshot conflicts use erro.codigo=ARMAZENAMENTO_CONFLITANTE, HTTP409;
