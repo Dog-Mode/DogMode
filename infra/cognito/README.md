@@ -68,7 +68,7 @@ outputs do stack e confira o documento OIDC/JWKS. O teste vivo
 temporários, sem envio de e-mail, e remove ambos ao final. Ele verifica Cognito → gateway → Cadastro
 sem precisar de URLs do frontend. Não cria nem altera materiais.
 
-## Frontend — F7 (In Progress)
+## Frontend — F7 (autenticação verificada)
 
 O frontend implementa código/PKCE com oidc-client-ts, nonce explícito, callback de uso único,
 refresh compartilhado, sessões por aba e logout. `/auth/callback` e `/auth/logout` são páginas reais.
@@ -104,9 +104,19 @@ Verificação realizada:
   responsável, com grupo User. Ele confirmou o login; AWS confirmou conta CONFIRMED/enabled e
   associação User. O atributo email_verified permanece ausente.
 
-O card [F7/#71](https://github.com/Dog-Mode/DogMode/issues/71) registra a entrega pública e continua
-In Progress para as pendências explícitas; não confundir login com integração de domínio (#78). MFA é opcional no pool; o teste acima não
-comprova inscrição nem desafio TOTP. Não marcar e-mail como verificado sem verificação real.
+O card [F7/#71](https://github.com/Dog-Mode/DogMode/issues/71) está Done por instrução do responsável,
+após verificação da autenticação. Inscrição TOTP real, código inválido rejeitado, código válido aceito e
+desafio MFA na hosted UI pública passaram com conta descartável. Login/PKCE, reload, refresh, logout,
+revogação e callback forjado também passaram. Conta/client temporários e credenciais foram removidos;
+nenhum convite foi enviado e nenhuma preferência MFA da conta real foi alterada.
+
+A configuração mantém criação somente por administrador, verificação de e-mail e recuperação apenas
+por e-mail verificado. A API rejeitou a tentativa de um usuário marcar o próprio email_verified.
+O e-mail da conta real continua sem confirmação; essa é uma ação do titular antes da recuperação de
+senha por e-mail. Não marcar e-mail como verificado sem verificação real. A integração dos serviços
+no ambiente público permanece em #78; o proxy retorna503 enquanto o backend não estiver configurado.
+Os checkpoints de source ainda aguardam publicação/PR/merge; Done registra a entrega verificada
+conforme a instrução explícita do responsável, sem afirmar que esses PRs já foram mergeados.
 F5 cobre somente Cognito e autenticação no backend. A entrega dos serviços está nos PRs
 [gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
 [cadastro#17](https://github.com/Dog-Mode/cadastro-service/pull/17), ambos mergeados.
