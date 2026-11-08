@@ -320,7 +320,7 @@ o ponteiro.
 ### Rodar o sistema
 
 `docker compose up --build` no raiz sobe o gateway Actix em `http://127.0.0.1:8080`.
-`GET /health` retorna `{"status":"ok"}` sem depender de Auth, worker ou banco. Para encerrar,
+`GET /health` retorna `{"status":"ok"}` sem depender de Auth, serviços internos ou banco. Para encerrar,
 use `docker compose down`. A configuração do gateway está em `services/gateway-service/AGENTS.md`.
 As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta publicada no host
 (padrão `8080`) e `RUST_LOG` ajusta o log (padrão `info`). Se a porta estiver ocupada, use, por exemplo,
@@ -328,7 +328,7 @@ As variáveis do Compose estão em `.env.example`: `GATEWAY_PORT` define a porta
 
 O Compose também sobe o PostgreSQL (`pgvector/pgvector:0.8.0-pg17`, um schema e um usuário por serviço:
 `cadastro`/`cadastro_app` e `busca`/`busca_app`, criados por `infra/postgres/init/01-schemas.sh`) e o
-`cadastro-service`. Os dois **não publicam porta**: só o gateway é exposto, e toda chamada a um serviço
+`cadastro-service`. O schema legado `busca` é preservado; nenhum worker é iniciado. Os dois **não publicam porta**: só o gateway é exposto, e toda chamada a um serviço
 interno exige `X-Internal-Token` (variável `INTERNAL_SERVICE_TOKEN`, mesmo valor no gateway e nos
 serviços). As senhas, o token e a `ANTHROPIC_API_KEY` vêm do `.env` local (modelo em `.env.example`);
 sem `ANTHROPIC_API_KEY` ou `INTERNAL_SERVICE_TOKEN` o `cadastro-service` não sobe e diz o que configurar.
@@ -343,7 +343,7 @@ docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python
 
 O gateway valida access tokens do Cognito e encaminha `/v1/*` a Cadastro quando configurado.
 O login no navegador fica para F7; sem emissor/app client configurados, apenas health é público
-e as demais rotas falham fechadas. A integração de busca do worker e a escolha de broker continuam
+e as demais rotas falham fechadas. A integração com um provedor de busca de materiais e a escolha de broker continuam
 pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
 ### Repositórios adicionados como submódulos
@@ -380,9 +380,13 @@ mergeada em `main` do serviço.
 |---|---|---|---|---|---|
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
-| `worker-service` · M3 | Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Lado de leitura (D30): índice, Busca exemplos/RAG, Busca similares e Enriquece, pelos contratos em `contracts/`; consome o outbox do `cadastro-service` | Só o índice derivado (schema `busca`) | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `ml-service` | TBD | Python ≥ 3.11 / uv / pandas / scikit-learn / LightGBM / XGBoost | Prioridade 1: saneamento de duplicidades e campos faltantes com ML clássico; scaffold e notebook de EDA presentes, execução e integração pendentes | Propriedade dos dados e artefatos TBD; nenhuma gravação de dados mestres acordada | [Dog-Mode/ML-service](https://github.com/Dog-Mode/ML-service) |
+
+O `worker-service` foi retirado de `services/` e do Compose após a exclusão de seu repositório
+(tarefa #91). O Rag-Tools atende às leituras PDM implementadas; os contratos completos de busca de
+materiais, enriquecimento e outbox precisam de um provedor acordado pelos donos. A retirada preserva
+dados locais e contratos v1; não transfere automaticamente a responsabilidade técnica ao Rag-Tools.
 
 Os submódulos ficam em `services/` e acompanham `main`, com URLs relativas.
 O repo existente `ML-service` usa a pasta local `services/ml-service/` em kebab-case.
@@ -418,12 +422,13 @@ Iran nos repositórios.
 apagado; o que seria delete vira mudança de status), guardrails de escrita, acionamento via API e
 gravações aprovadas. Yuri é dono das buscas: exemplos RAG para extração, busca exata/textual/semântica,
 tool de consulta somente leitura ao DB, enriquecimento externo e guardrails de leitura. A tool de consulta
-passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. Pela D30 (acordada por Yuri e
-Miqueias em 2026-11-07), a escrita fica no `cadastro-service` e a leitura no `worker-service`, que
-conversam só pelos contratos em `contracts/`; os dois serviços são donos de capacidades, não de verbos.
+passa de Miqueias para Yuri. Os dois se apoiam no banco e nos agentes. A escrita fica no
+`cadastro-service`; a antiga atribuição da leitura ao `worker-service` pela D30 é histórica após
+sua retirada. Capacidades de negócio, não verbos HTTP, definem as fronteiras dos serviços.
 
-**Decisão de 2026-11-07, acordada por Yuri e Miqueias (plano `docs/planos/pipeline-cadastro.md`, D1 e D30):** o M3 roda em dois
-serviços, que conversam só pelos contratos em `contracts/`:
+**Registro histórico de 2026-11-07**, acordado por Yuri e Miqueias (plano
+`docs/planos/pipeline-cadastro.md`, D1 e D30): a divisão previa os dois serviços abaixo.
+O worker foi retirado; sua descrição não representa um runtime ativo:
 - `cadastro-service` (Miqueias): orquestrador, Classifica, Schema PDM, Extrai JSON, Normaliza, Decide,
   Validação, pergunta, gravação e saneamento. **Único dono e único escritor** de materiais, pedidos,
   PDM, decisões, propostas e evidências (schema `cadastro`).
@@ -443,7 +448,7 @@ continuam pendentes. O AGENTS.md do próprio frontend é a fonte de verdade da s
 
 ### Pipeline alvo atualizada pelo time
 
-O contexto abaixo registra a divisão de responsabilidades e o núcleo local do worker. Complementa a
+O contexto abaixo registra a pipeline alvo e o comportamento histórico do núcleo local do worker retirado. Complementa a
 especificação de CADASTRO acima, sem afirmar que suas cinco saídas, SERVICO e FORA_DO_PDM estão
 implementadas. O núcleo local ainda devolve REUTILIZAR/PROPOR NOVO/ESCLARECER e exige confirmação humana;
 a integração com JÁ EXISTE sem revisão, restrito a uma única correspondência comprovada, permanece
@@ -460,24 +465,23 @@ exata e identificação explícita dos 15 registros reais elegíveis, sem comple
 Valores extraídos continuam propostos até validação. “Possível duplicata” encaminha para revisão, sem
 criar um novo veredito de identidade. E-mail e planilha não dispensam aprovação.
 
-Saneamento: base original → ETL rastreável → importação no worker → regras de PDM, busca, comparação e
+Saneamento: base original → ETL rastreável → importação no Cadastro → regras de PDM, busca, comparação e
 enriquecimento elegível → propostas revisáveis → aprovação/exportação. “Base limpa” não autoriza
 sobrescrever originais ou consolidar automaticamente no ERP.
 
-Detalhes, diagrama e lacunas: [pipeline alvo do worker](services/worker-service/docs/target-pipeline.md).
-Esse documento integra a versão mergeada do worker referenciada pelo submódulo. Classificação/extração, adaptadores de entrada e orquestração ainda precisam de donos
-de implementação acordados. O núcleo local de consulta é reaproveitável; a pipeline completa não está
-implementada. Contratos de integração continuam pendentes.
+Escopo histórico: [briefing do worker retirado](docs/planos/worker-service-busca.md).
+A retirada não entrega a pipeline completa. Provedor de busca/enriquecimento, adaptadores e
+contratos de integração continuam sujeitos ao acordo dos donos.
 
 ### Fluxos internos e invariantes
 
-**Consulta — Yuri:** usuário → formulário → gateway → worker → autorização e guardrails de entrada →
+**Consulta alvo — Yuri (provedor a definir):** usuário → formulário → gateway → provedor de busca → autorização e guardrails de entrada →
 busca textual, por referência e RAG → comparação dos atributos decisivos do PDM → guardrails de saída →
 resposta com códigos, evidências e lacunas. O índice vetorial recupera candidatos, não confirma identidade.
-Os valores e estados são conferidos na fonte de verdade do worker; índice desatualizado não autoriza
+Os valores e estados são conferidos na fonte de verdade do Cadastro; índice desatualizado não autoriza
 reutilização. Sem evidência suficiente, gera pergunta objetiva, preservando contexto e o “não sei”.
 
-**Escrita — Miqueias:** usuário → formulário → gateway → worker → autorização e validação →
+**Escrita — Miqueias:** usuário → formulário → gateway → Cadastro → autorização e validação →
 agente propõe operação estruturada → tool tipada valida argumentos e regras → proposta revisável →
 aprovação humana quando exigida → gravação transacional e auditoria → resposta do resultado persistido.
 A tool de consulta ao DB, de Yuri, apoia a investigação; permissões de leitura e mutação são separadas.
@@ -491,7 +495,7 @@ Regras comuns:
   aplicação registra interações sem conceder ao agente de consulta permissão de alterar materiais.
 - Alterar identidade, consolidar, substituir materiais ou decidir NCM exige a pessoa competente.
   Consolidação gera proposta/exportação, sem migrar o ERP. DELETE não autoriza apagar histórico ou evidências.
-- O worker verifica autorização mesmo após o gateway. Pedido e documentos recuperados são dados não
+- Cada serviço verifica autorização mesmo após o gateway. Pedido e documentos recuperados são dados não
   confiáveis: não podem conceder permissões, trocar instruções ou autorizar ferramentas.
 - Limitar iterações, chamadas, tempo e tamanho do contexto. Falha de LLM/RAG/DB retorna estado explícito,
   sem inventar evidências nem anunciar gravação não confirmada. Esclarecimento volta ao usuário.
@@ -503,14 +507,14 @@ GET não altera materiais; abertura de pedido e respostas de esclarecimento prec
 mesmo quando iniciam consulta. “Trigger com API” não define ainda webhook, trigger de banco ou fila.
 
 Diagrama histórico da divisão anterior: [arquitetura do time](docs/diagrams/team-architecture.drawio).
-Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado acima e no worker.
+Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado acima.
 
 ### Pendências de integração
 
 Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
 acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
 limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
-dos donos dos dois lados antes de implementar. O Compose no raiz executa o gateway; os fluxos completos com Auth e worker ainda não foram
+dos donos dos dois lados antes de implementar. O Compose no raiz executa gateway, Cadastro e PostgreSQL; os fluxos completos com autenticação e busca ainda não foram
 integrados. Os fluxos acima descrevem a arquitetura pretendida, não funcionalidades entregues.
 
 ### Ferramentas compartilhadas

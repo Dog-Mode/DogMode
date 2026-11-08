@@ -2,10 +2,6 @@
 	path = services/gateway-service
 	url = ../gateway-service.git
 	branch = main
-[submodule "services/worker-service"]
-	path = services/worker-service
-	url = ../worker-service.git
-	branch = main
 [submodule "services/cadastro-service"]
 	path = services/cadastro-service
 	url = ../cadastro-service.git
