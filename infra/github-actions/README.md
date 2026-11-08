@@ -88,3 +88,5 @@ without a rendered preview. The gateway workflow was delivered through
 that merged main revision. Delivery PRs are linked natively under their issues' Development sections.
 Running Fargate and retained ECR/artifact storage continue consuming compute/storage; this pipeline
 does not add application monitoring, stable HTTPS ingress or production availability guarantees.
+
+The integrated task also requires `GatewayTaskRoleArn`, read from the existing application task. Both `iam:GetRole` and `iam:PassRole` are limited to the exact execution/task roles; PassRole is restricted to ECS tasks. Empty task-role configuration preserves the gateway-only bootstrap. This grants no Secrets Manager access to GitHub.
