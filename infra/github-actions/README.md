@@ -90,3 +90,5 @@ Running Fargate and retained ECR/artifact storage continue consuming compute/sto
 does not add application monitoring, stable HTTPS ingress or production availability guarantees.
 
 The integrated task also requires `GatewayTaskRoleArn`, read from the existing application task. Both `iam:GetRole` and `iam:PassRole` are limited to the exact execution/task roles; PassRole is restricted to ECS tasks. Empty task-role configuration preserves the gateway-only bootstrap. This grants no Secrets Manager access to GitHub.
+
+CloudFormation resolves all three backend repository URIs when registering the shared task. The deploy role therefore gets read-only `ecr:DescribeRepositories` on those three exact repositories. Image pushes remain restricted to the gateway repository.
