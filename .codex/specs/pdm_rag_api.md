@@ -1,4 +1,4 @@
-# PDM search and schema integration ? #87
+# PDM search and schema integration - #87
 
 Scope: replace the two frontend API-mode PDM mocks with authenticated reads through the existing gateway. No material writes, synthetic catalog, LLM call, browser login implementation or new gateway route.
 
@@ -22,7 +22,7 @@ Runtime fields are documented in .env.example; Docker neural extras are opt-in a
 
 ## Verified increment
 
-Backend: 203 passed, 58 skipped (external DB/LLM not configured). Frontend: typecheck/lint and 102 unit tests passed; production build passed. Default lexical Docker build and Compose configuration passed. Neural-enabled Docker image was not built; real neural inference ran in the local CPU preview.
+Backend: 203 passed, 58 skipped (external DB/LLM not configured). Frontend: typecheck/lint and 113 unit tests passed after integrating frontend main (including batch registration); production build passed. Default lexical Docker build and Compose configuration passed. Neural-enabled Docker image was not built; real neural inference ran in the local CPU preview.
 
 Live HTTP/browser checks: pa, para and pa se -> PDM001 via textual lookup; an accented Portuguese description of a rotating-support component -> PDM020 ROLAMENTO via real Qwen semantic inference, followed by schema loading. Unit doubles cover fallback selection/reuse/failure only. Real title-only diagnostics for BGE-M3, E5 and Qwen are preserved separately in ignored artifacts; none is a blind benchmark or production model selection.
 
