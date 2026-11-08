@@ -342,7 +342,8 @@ docker compose exec -e INTERNAL_SERVICE_TOKEN=... cadastro /app/.venv/bin/python
 ```
 
 O gateway valida access tokens do Cognito e encaminha `/v1/*` a Cadastro quando configurado.
-O login no navegador fica para F7; sem emissor/app client configurados, apenas health é público
+O login F7 foi implementado e verificado localmente; o rollout público permanece pendente.
+Sem emissor/app client configurados, apenas health é público
 e as demais rotas falham fechadas. A integração com um provedor de busca de materiais e a escolha de broker continuam
 pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
@@ -378,7 +379,7 @@ mergeada em `main` do serviço.
 |---|---|---|---|---|---|
 | `saneamento-service` | Responsável a confirmar | Python 3.11 / FastAPI / MCP / pandas / scikit-learn | API assíncrona de saneamento, pipeline determinística e agente; integração autenticada pelo gateway em andamento (#78) | Propostas, arquivos de resultado e auditoria em disco ou S3; não altera a base original | [Dog-Mode/saneamento-service](https://github.com/Dog-Mode/saneamento-service) |
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
-| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; login de navegador verificado localmente, rollout público pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 
 O `worker-service` foi retirado de `services/` e do Compose após a exclusão de seu repositório
@@ -400,14 +401,16 @@ ponteiros no pai, conforme a regra de serviço primeiro, pai depois. Stacks cont
 **Autenticação:** o time adotou Amazon Cognito e excluiu o repositório `auth-service`.
 Não há submódulo nem container próprio de Auth. O user pool de desenvolvimento é gerenciado pelo
 stack CloudFormation `dogmode-dev-cognito` em `us-east-1`; configuração e comandos em
-[`infra/cognito/README.md`](infra/cognito/README.md). Sem URLs do frontend, app client e domínio de login
-ainda não são criados. Existe um único papel humano: **User**, com capacidades de cadastrista.
+[`infra/cognito/README.md`](infra/cognito/README.md). App client e domínio foram criados com callbacks
+locais implementados; o login na URL pública do ECS aguarda publicação e configuração. Existe um único papel humano: **User**, com capacidades de cadastrista.
 O grupo Cognito `User` é atribuído por administrador; o gateway o mapeia ao valor interno `cadastrista`.
 O papel humano `solicitante` foi removido. Autoria original, estados e modos de evidência não são
 renomeados nem migrados. A identidade técnica `servico` continua separada. O gateway valida tokens
 e encaminha chamadas a Cadastro quando configurado; os serviços mantêm suas próprias autorizações.
 Contrato: [`contracts/identity.md`](contracts/identity.md). A pedido do usuário, o frontend foi separado
-no card **F7 (Todo)** do [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
+no card **F7 (#71, In Progress)** do [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2).
+Código/PKCE, nonce, refresh e logout passaram em navegador real com Cognito e Saneamento locais;
+validação da conta convidada e entrega pública ainda precisam ser concluídas.
 F5 cobre Cognito e autenticação do backend, implementados e verificados. Configuração e limites de
 revogação estão em `infra/cognito/README.md`. O código de gateway e Cadastro foi entregue nos
 PRs [gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
@@ -555,6 +558,6 @@ e `rules/pr-review.md` (review). As skills estão em `skills/`.
 Os checkouts de integração conectam frontend → gateway → Cadastro/Saneamento. O frontend é o
 checkout irmão `../frontend`, com porta local 3000; Saneamento permanece interno e preserva runs
 em volume próprio. As chamadas e downloads exigem access token Cognito User, e o serviço valida
-identidade interna. Login no navegador continua em #71. Procedimento, verificações e limites:
+identidade interna. Login no navegador foi verificado localmente em #71; a publicação ainda está pendente. Procedimento, verificações e limites:
 [integração local](docs/planos/service-integration.md). Os novos ponteiros do pai só serão publicados
 após os commits dos serviços chegarem a main. A decisão de persistência AWS continua pendente.

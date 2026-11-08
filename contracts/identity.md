@@ -51,7 +51,7 @@ JWKS é obtido apenas do emissor configurado, por HTTPS, com resposta limitada a
 até o cooldown acabar; falha de atualização nunca permite usar cache vencido. Detalhes de exceções
 e tokens não são retornados nem registrados pelo código de autenticação.
 
-A verificação JWT offline não detecta revogação/logout imediatamente. O app client planejado emite
+A verificação JWT offline não detecta revogação/logout imediatamente. O app client emite
 access tokens de 15 minutos; o token pode continuar aceito até expirar (mais 30 segundos de tolerância).
 Logout/refresh no frontend e a necessidade de revogação imediata devem ser verificados na integração.
 
@@ -64,3 +64,16 @@ X-Internal-Token, X-User-Id e X-User-Role pelos valores confiáveis. Saneamento 
 antes de processar qualquer rota, exceto GET /health. Não recebe bearer token ou cookies do navegador.
 O espaço de trabalho é compartilhado entre analistas User; não há isolamento multiempresa.
 Downloads do frontend usam o mesmo provedor de access token das demais operações.
+
+## Sessão no navegador (F7)
+
+O frontend usa autorização por código + PKCE S256 e nonce explícito; state é consumido uma vez.
+Callback remove code/state da URL antes da troca. Access/ID/refresh tokens ficam em sessionStorage
+por aba, nunca em localStorage; armazenamento corrompido ou refresh recusado encerra a sessão.
+O frontend envia apenas o access token aos seus proxies de mesma origem; eles o encaminham ao
+gateway. Claims de perfil no navegador não autorizam operações. O gateway valida cada chamada.
+
+Logout revoga o refresh token quando possível, limpa a sessão local inclusive em falha de rede e
+encerra o cookie de login pelo endpoint Cognito. Tokens de acesso já emitidos continuam sujeitos
+ao limite de expiração offline acima. Não existe atualização de papéis pelo frontend.
+Verificação real local e limites de implantação: [Cognito](../infra/cognito/README.md).

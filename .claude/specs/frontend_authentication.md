@@ -7,7 +7,7 @@ are frontend src/lib/auth/sessao.ts, /api/config, AppHeader and infra/cognito/te
 
 ## Requirements
 - REQ-1: Authorization code with PKCE S256, unpredictable single-use state and nonce; a maintained
-  OIDC client performs the protocol. Installation approval is pending before adding the dependency.
+  OIDC client performs the protocol. Matheus approved oidc-client-ts and Docker-only browser installation.
 - REQ-2: A single session supplies access tokens to existing Cadastro, PDM and Saneamento adapters.
   Use per-tab sessionStorage, not localStorage; catch corrupt/expired sessions, serialize refreshes,
   and fail closed. Keep tokens out of URLs, logs, React-rendered markup and configuration responses.
@@ -71,5 +71,15 @@ Reuse the token provider and same-origin proxy: no new auth service, user store 
 - TC-7 (REQ-8): hosted invitation/password/email/MFA flow verified with an authorized real user.
 
 ## Current status
-Scope recorded and #71 In Progress. Dependency/browser installation approval pending. No new
-Cognito resources or authentication code deployed. #78 persistence decision remains independent.
+Shared session, callback/logout UI and public configuration implemented in the frontend. 143 unit
+tests, typecheck, lint, production build and three Chromium protocol tests pass. Real Cognito tests
+passed required password change, callback, refresh, authenticated frontend/gateway/Saneamento 200,
+missing-group 403, anonymous 401, hosted logout and refresh revocation. Disposable user removed.
+A real invitation was sent to the user-authorized email and User assigned; personal login feedback
+is pending. Optional TOTP enrollment/challenge has not been tested.
+
+The reviewed Cognito UPDATE added only BrowserClient/LoginDomain, preserving pool/users. Current
+callbacks use the implemented localhost:3000 routes. Frontend/gateway public runtime parameter
+changes are prepared and AWS-validated, but the public app still runs its previous image. Publishing
+source and the public rollout need the user's push/deployment instruction; no partial PR. #78
+persistence remains independent. Parent Compose/env edits remain visible pending service delivery.
