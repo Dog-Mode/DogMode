@@ -54,3 +54,13 @@ e tokens não são retornados nem registrados pelo código de autenticação.
 A verificação JWT offline não detecta revogação/logout imediatamente. O app client planejado emite
 access tokens de 15 minutos; o token pode continuar aceito até expirar (mais 30 segundos de tolerância).
 Logout/refresh no frontend e a necessidade de revogação imediata devem ser verificados na integração.
+
+## Integração Saneamento
+
+O mesmo grupo User e a mesma identidade interna `cadastrista` protegem Saneamento. O frontend usa
+GATEWAY_URL para as duas APIs. O gateway encaminha `/saneamento/api/*` para `/api/*` no serviço,
+limitado às rotas de upload, execução, consulta, eventos e quatro arquivos de saída. Ele substitui
+X-Internal-Token, X-User-Id e X-User-Role pelos valores confiáveis. Saneamento verifica token e papel
+antes de processar qualquer rota, exceto GET /health. Não recebe bearer token ou cookies do navegador.
+O espaço de trabalho é compartilhado entre analistas User; não há isolamento multiempresa.
+Downloads do frontend usam o mesmo provedor de access token das demais operações.

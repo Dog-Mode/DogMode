@@ -54,3 +54,6 @@ Existing frontend delivery and retired-service cleanup checkpoints remain preser
 - TC-4: Original data remains unchanged; conflicts/retries do not lose writes or duplicate actions.
 - TC-5: Real deployed task health and supported flows pass; no credentials reach browser/logs.
 - TC-6: Cognito valid login, invalid state/nonce, expiry/refresh/logout and missing-group cases pass.
+
+## Local implementation checkpoint
+Protected gateway Saneamento routes, internal API authentication, bounded uploads/downloads and frontend bearer forwarding are implemented on service feature branches. Compose wiring uses existing local PostgreSQL and a separate Saneamento volume; this does not decide AWS persistence. Gateway/123 frontend/11 Saneamento targeted checks pass. Implementation and remaining cloud/auth boundaries: docs/planos/service-integration.md. Original readiness findings above describe the fetched baseline; storage and cloud verification remain open.

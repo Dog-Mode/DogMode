@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="Local integration" id="local-integration">
+    <mxGraphModel grid="1" gridSize="20" page="1" pageWidth="1200" pageHeight="600">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="browser" value="Browser | Cognito login pending" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="20" y="200" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend" value="Next.js same-origin proxies" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="260" y="200" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" value="Actix gateway | verify Cognito User" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="500" y="200" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cadastro" value="Cadastro /v1/* | PostgreSQL" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="800" y="100" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="saneamento" value="Saneamento /api/* | proposals and audit" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="800" y="300" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="browser-frontend" value="Same-origin requests" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="browser" target="frontend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-gateway" value="Bearer access token" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="frontend" target="gateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-cadastro" value="Internal token + verified identity" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gateway" target="cadastro">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-saneamento" value="Internal token + verified identity" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gateway" target="saneamento">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

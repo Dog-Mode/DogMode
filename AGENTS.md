@@ -549,3 +549,12 @@ entrada de toda tarefa não trivial: `rules/pipeline.md`. Sempre valem `rules/ge
 `rules/architecture.md`, `rules/coding-standards.md` e `rules/managing-git.md`. Sob demanda:
 `rules/backend.md` (código e testes), `rules/frontend.md` (UI), `rules/implementation.md` (feature nova)
 e `rules/pr-review.md` (review). As skills estão em `skills/`.
+
+### Integração local em preparação (#78)
+
+Os checkouts de integração conectam frontend → gateway → Cadastro/Saneamento. O frontend é o
+checkout irmão `../frontend`, com porta local 3000; Saneamento permanece interno e preserva runs
+em volume próprio. As chamadas e downloads exigem access token Cognito User, e o serviço valida
+identidade interna. Login no navegador continua em #71. Procedimento, verificações e limites:
+[integração local](docs/planos/service-integration.md). Os novos ponteiros do pai só serão publicados
+após os commits dos serviços chegarem a main. A decisão de persistência AWS continua pendente.
