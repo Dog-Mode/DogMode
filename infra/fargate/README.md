@@ -121,10 +121,10 @@ References: [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/de
 and [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/).
 
 
-## Prepared domain runtime (#78, not deployed)
+## Integrated domain runtime and semantic PDM search (#78)
 
-The optional integrated mode uses **one task: gateway + Cadastro + Saneamento**, 1 vCPU and
-4 GiB memory. A real S3 Saneamento run peaked near 1.6 GiB; the old 512 MiB task is insufficient.
+The optional integrated mode uses **one task: gateway + Cadastro + Saneamento**, 2 vCPU and
+8 GiB memory when deploying the CPU semantic PDM model. A real S3 Saneamento run peaked near 1.6 GiB; the old 512 MiB task is insufficient.
 The task binds Cadastro to loopback8001 and Saneamento to loopback8002. The gateway calls both
 over localhost, supported by awsvpc networking. Domain ports are not published. Saneamento
 receives an explicit command override: its image CMD otherwise fixes port8000 regardless of environment settings.
@@ -141,8 +141,7 @@ role reads the original workbooks and reads/writes only the documented applicati
 original writes/deletions are explicitly denied. The three containers share a task role, so these
 permissions do not isolate one container from another. No shared access keys are provisioned.
 
-Saneamento paths use S3 uploads, immutable proposal run prefixes and agent logs. There is no current
-master publication or automatic approval. All LLM stages use Sonnet5.5; the optional question stage
+Saneamento selects existing S3 sources, writes immutable proposal runs and agent logs, and publishes a versioned current base only after explicit approval. Cadastro publishes approved registrations from its recoverable outbox; consolidation uses exact object hashes and conditional pointer writes. See `contracts/material-files.md`. All LLM stages use Sonnet5.5; the optional question stage
 keeps its deterministic template. Cadastro polls every five seconds to reduce snapshot reads while idle.
 
 This preparation **does not enable the frontend network path**: ingress remains operator /32 only.
@@ -183,3 +182,14 @@ group, while domain ports stay on loopback. VPC DNS support/hostnames must alrea
 HTTPS on the frontend origin. Frontend managed security groups are referenced, not adopted/modified.
 Private DNS/hosted-zone lookup fees apply. DNS/keep-alive during rolling updates can briefly fail a
 request; clients show a retryable error, never substitute mock data. No backend ALB or new VPC.
+
+
+## Packaged CPU semantic model
+
+Build Cadastro with the approved semantic extra and an explicitly pinned model revision. Its image
+contains the model at a local path; inference performs no downloads. Set `PdmSemanticModelPath` and
+`PdmSemanticModelRevision` together to match that image. The task supplies CPU-only settings and two
+inference threads. Cadastro warms the 44-class index before readiness; its health start period is
+300 seconds. Gateway/domain loopback and user-only RDS boundaries stay in place. The package adds
+image storage/transfer and the integrated task uses 2 vCPU/8 GiB; do not describe it as the small
+0.25 vCPU bootstrap. Model/source and actual runtime evidence are recorded in Cadastro#22 and #78.
