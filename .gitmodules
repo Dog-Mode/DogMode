@@ -18,3 +18,7 @@
 	path = services/Rag-Tools
 	url = ../Rag-Tools.git
 	branch = main
+[submodule "services/frontend"]
+	path = services/frontend
+	url = ../frontend.git
+	branch = main
