@@ -46,7 +46,7 @@ Princípios que valem para todo o serviço:
 | D1 | Repositório novo `Dog-Mode/cadastro-service` (autorizado). O lado do Yuri é **outro serviço**, `busca-service`, com dono, deploy e reindexação próprios. Os dois usam a mesma instância PostgreSQL com **schemas separados**; sugerir ao Yuri pgvector para o índice vetorial |
 | D2 | Stack: Python 3.11 · uv · FastAPI · PostgreSQL com a extensão pgvector no `compose.yaml` |
 | D3 | Testes com `pytest` (+ `pytest-asyncio` para código async, `httpx` para a API). Prioridade: Validação e Decide |
-| D4 | LLM: Anthropic, modelo `claude-opus-5-5`, configurável **por etapa** (Classifica, Extrai JSON, redação da pergunta) num cliente próprio. Extrai JSON com saída estruturada (tool use / JSON schema) e `VALORES_PERMITIDOS` como `enum`. Sem `ANTHROPIC_API_KEY` o serviço **falha na inicialização** com mensagem clara. Testes usam um cliente de LLM falso. Parar e avisar o Miqueias antes do primeiro passo que precisa do LLM real |
+| D4 | LLM: Anthropic, modelo `claude-sonnet-5-5`, configurável **por etapa** (Classifica, Extrai JSON, redação da pergunta) num cliente próprio. Extrai JSON com saída estruturada (tool use / JSON schema) e `VALORES_PERMITIDOS` como `enum`. Sem `ANTHROPIC_API_KEY` o serviço **falha na inicialização** com mensagem clara. Testes usam um cliente de LLM falso. Parar e avisar o Miqueias antes do primeiro passo que precisa do LLM real |
 | D5 | Nenhum dado mestre é apagado. `/materiais`: `POST` cria, `PUT` aplica proposta, junção = `BLOQUEADO` + código ativo. `/pedidos`: `POST` cria; resposta ao "falta informação" = `POST /pedidos/{id}/respostas`; cancelamento = status `CANCELADO`. `/propostas`: criadas pelo pipeline; decisão via `POST /propostas/{id}/aprovar` e `/rejeitar`. Equivalências: `POST` registra; desativar = status |
 | D6 | **CONFIRMADA por Bolívia e Iran em 2026-11-06.** Identidade: o gateway valida o usuário e repassa `X-User-Id` e `X-User-Role` (`solicitante` \| `cadastrista`); o serviço só aceita esses headers vindos do gateway. Implementado como dependência FastAPI trocável, com mock nos testes |
 | D7 | Atualização do índice sem broker: tabela **outbox** no nosso banco; o `busca-service` consome por polling. Formato do evento na seção 4 |
@@ -148,8 +148,8 @@ no código):
 | Variável | Obrigatória | Valor em `.env.example` | Uso |
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | sim | vazio | Sem ela o serviço não sobe: "Configure ANTHROPIC_API_KEY (veja .env.example)" |
-| `CADASTRO_LLM_MODEL_CLASSIFICA` | sim | `claude-opus-5-5` | Modelo da etapa Classifica |
-| `CADASTRO_LLM_MODEL_EXTRAI` | sim | `claude-opus-5-5` | Modelo da etapa Extrai JSON |
+| `CADASTRO_LLM_MODEL_CLASSIFICA` | sim | `claude-sonnet-5-5` | Modelo da etapa Classifica |
+| `CADASTRO_LLM_MODEL_EXTRAI` | sim | `claude-sonnet-5-5` | Modelo da etapa Extrai JSON |
 | `CADASTRO_LLM_MODEL_PERGUNTA` | não | vazio | Vazio = pergunta só por template (D10) |
 | `CADASTRO_LLM_TIMEOUT_S` | não | `60` | Timeout por chamada |
 | `CADASTRO_DATABASE_URL` | sim | exemplo sem senha real | Conexão com o schema `cadastro` |
