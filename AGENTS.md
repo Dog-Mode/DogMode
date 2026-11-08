@@ -348,11 +348,15 @@ pendentes. Cada serviço também deve subir sozinho, configurado por variáveis 
 
 ### Repositórios adicionados como submódulos
 
-**Hosting do frontend:** o stack Amplify de desenvolvimento em `us-east-1` fornece uma URL HTTPS
-gerenciada e publica apenas a página estática de verificação. Infraestrutura e operação:
-[`infra/frontend/README.md`](infra/frontend/README.md). O repo [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend)
-existe, mas a aplicação, stack e responsáveis ainda precisam ser definidos. Builds automáticos,
-conexão GitHub, autenticação no navegador (F7) e integração com a API permanecem pendentes.
+**Hosting do frontend:** a aplicação Next.js 16 / Node 24 de Miqueias no repo
+[Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) usa seu container standalone no ECS Express,
+no cluster/VPC existentes em `us-east-1`, com HTTPS gerenciado e uma task em estado estável.
+O bootstrap público serve a aplicação real em modo mock, sem login ou gateway configurado;
+infraestrutura, custos e limites em [`infra/frontend-ecs/README.md`](infra/frontend-ecs/README.md).
+O CI/CD em um único YAML está em preparação nas tarefas #88 e frontend#12; o teste remoto do novo
+deploy ainda está pendente. F7 e #78 continuam responsáveis pela autenticação e integração.
+O stack Amplify anterior preserva apenas sua página estática de verificação, descrita em
+[`infra/frontend/README.md`](infra/frontend/README.md).
 
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,
@@ -432,8 +436,10 @@ Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos,
 escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
 leitura: `docs/planos/worker-service-busca.md`.
 
-O repositório do frontend é [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend); responsáveis,
-stack e implementação ainda precisam ser definidos. O cliente da aplicação falará apenas com o gateway.
+O repositório do frontend é [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend), sob responsabilidade
+de Miqueias, com Node 24 / npm / Next.js 16 / React 19. Cadastro individual e lote já existem em modo
+mock. O cliente fala apenas com o gateway por seu proxy de mesma origem; login e integração real
+continuam pendentes. O AGENTS.md do próprio frontend é a fonte de verdade da stack e convenções.
 
 ### Pipeline alvo atualizada pelo time
 

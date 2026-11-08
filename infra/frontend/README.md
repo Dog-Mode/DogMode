@@ -8,6 +8,11 @@ The application repository is [Dog-Mode/frontend](https://github.com/Dog-Mode/fr
 contains only its README, with no framework/build configuration. This infrastructure does not
 choose an application stack, create UI features or add the frontend as a microservice submodule.
 
+The application now exists on Next.js 16 with server routes. Its container runtime is managed by
+the separate [ECS Express deployment](../frontend-ecs/README.md), preserving the chosen framework.
+This Amplify stack and its static check remain unchanged; do not use the setup publisher to release
+the actual application.
+
 ## Configuration and boundaries
 
 - Amplify manages HTTPS and its default domain. No custom domain, DNS, certificate request, ALB or

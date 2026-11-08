@@ -82,7 +82,9 @@ Next.js 16.4.5; after adopting the merged batch screen, typecheck, lint and 106 
 in Docker. Production npm audit had zero
 findings; installation reported eight moderate development-dependency findings. No versions changed.
 Non-root health/mock/registration/fail-closed checks passed. Browser checks remain in existing CI;
-no local browser was installed. AWS provisioning and the first real updated workflow run are pending.
+no local browser was installed. The reviewed five-resource prerequisites CREATE and FrontendService-only
+UPDATE completed. Public HTTPS verified health, mock configuration, the registration page and gateway
+503. The first real updated GitHub workflow run remains pending.
 
 Charges include Fargate/public addresses, managed ALB, logs/metrics, data transfer, retained ECR and
 GitHub artifacts. Express Mode itself has no extra service fee. No fixed monthly price, free-tier
