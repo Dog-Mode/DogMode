@@ -83,7 +83,8 @@ and all unrelated stack configuration matched the preflight snapshot.
 
 CloudFormation validation, YAML/inline syntax, unsafe-change-set fixtures, parameter preservation,
 image guards, mirrored specs and whitespace checks passed. The diagram is XML/reference validated,
-without a rendered preview. Source delivery remains pending; both issues stay In Progress until
-their requested PRs are merged. The parent gitlink must wait for the service merge.
+without a rendered preview. The gateway workflow was delivered through
+[gateway-service PR #7](https://github.com/Dog-Mode/gateway-service/pull/7); the parent gitlink adopts
+that merged main revision. Delivery PRs are linked natively under their issues' Development sections.
 Running Fargate and retained ECR/artifact storage continue consuming compute/storage; this pipeline
 does not add application monitoring, stable HTTPS ingress or production availability guarantees.
