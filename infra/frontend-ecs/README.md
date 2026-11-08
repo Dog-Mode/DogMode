@@ -38,8 +38,8 @@ all parameters with `UsePreviousValue`; its deployment permissions remain main-o
 Review an UPDATE change set before applying the environment configuration. It must not replace
 existing resources or change IAM/network scope. Publish the implemented `/auth/callback` and
 `/auth/logout` pages, then update the Cognito callback/logout parameters to that exact public origin.
-The current Cognito client is configured for localhost verification, not the public deployment.
-The template changes here are prepared and AWS-validated; they have not changed the running frontend.
+The Cognito client now uses the public ECS origin for both routes. Authentication runtime
+parameters are applied; frontend data mode remains mock and domain-service integration remains #78.
 Local auth evidence and invitation procedure: [Cognito](../cognito/README.md).
 
 ## Bootstrap and review gates
@@ -118,3 +118,18 @@ References: [Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/develope
 [managed resources/defaults](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html),
 [CloudFormation resource](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ecs-expressgatewayservice.html),
 [infrastructure role policy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonECSInfrastructureRoleforExpressGatewayServices.html).
+
+## Authentication release — 2026-11-08
+
+User-authorized CLI deployment published the checked production image from frontend revision
+`bc3bd4642589761ead627551953e08c95b7b352b`, digest
+`sha256:8620037282f65ae075024acc95ff585cad27067b6e5c2720acba212973324cce`. The reviewed change set
+modified only FrontendService without replacement. Stack UPDATE_COMPLETE; exact digest and one
+healthy ALB target verified, no pending tasks. ECS container health is not configured for this
+Express task; ALB target health is the relevant check. Main-only GitHub trust remains unchanged.
+
+The exact production image passed health/config/callback/logout checks and three Chromium tests
+at 0.25 CPU/1 GiB before publication. After deployment, a temporary Cognito identity verified public
+login, reload, refresh, logout/revocation and invalid callback rejection; identity and test credentials
+were removed. No source push, PR or merge was performed by this deployment. Backend domain calls
+remain explicitly unavailable (503) until #78; this release enables public authentication.

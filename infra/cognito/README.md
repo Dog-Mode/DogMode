@@ -75,9 +75,10 @@ refresh compartilhado, sessões por aba e logout. `/auth/callback` e `/auth/logo
 As chamadas usam proxies de mesma origem do Next.js; não há abertura de CORS no gateway.
 
 Na verificação de 2026-11-08, o stack recebeu somente `BrowserClient` e `LoginDomain`, preservando
-pool/grupo/usuários. Os callbacks atuais são `http://localhost:3000/auth/callback` e
-`http://localhost:3000/auth/logout`, para a aplicação local implementada. Isso **não** habilita login
-na URL pública do ECS: atualizar as duas URLs após publicar as páginas e configurar a origem real.
+pool/grupo/usuários. Os primeiros callbacks usaram localhost:3000 para verificar a aplicação local. No deploy público
+autorizado em seguida, foram substituídos por `/auth/callback` e `/auth/logout` na origem HTTPS
+real do frontend ECS. As páginas foram verificadas antes da troca. Os callbacks locais não estão
+mais autorizados neste client.
 Leia IDs/domínio nas saídas do stack; não copie valores específicos da conta para o repositório.
 
 | Saída/configuração | Frontend | Gateway |
@@ -90,7 +91,7 @@ Leia IDs/domínio nas saídas do stack; não copie valores específicos da conta
 No Compose, `COGNITO_APP_CLIENT_ID` alimenta ambos os nomes de client ID. O template ECS do frontend
 recebe `CognitoIssuer`, `CognitoClientId`, `CognitoLoginUrl`, `FrontendPublicUrl`; o gateway recebe
 os dois primeiros. Todos vazios mantêm o login desabilitado; configuração parcial é rejeitada.
-As alterações de ambiente ECS estão preparadas em source, ainda não aplicadas aos serviços públicos.
+As configurações Cognito do frontend e gateway estão aplicadas nos respectivos stacks ECS.
 Deploys normais de imagem preservam todos esses parâmetros com `UsePreviousValue`.
 
 Verificação realizada:
@@ -100,15 +101,35 @@ Verificação realizada:
 - Conta sem grupo `User`: login aceito pelo Cognito e 403 no gateway. Anônimo: 401.
 - Logout real: sessão local apagada, refresh revogado e rejeitado pelo Cognito.
 - Conta sintética e credenciais de teste removidas. Convite real enviado ao endereço autorizado pelo
-  responsável, com grupo User; sua troca de senha e verificação pessoal permanecem a cargo dele.
+  responsável, com grupo User. Ele confirmou o login; AWS confirmou conta CONFIRMED/enabled e
+  associação User. O atributo email_verified permanece ausente.
 
-O card [F7/#71](https://github.com/Dog-Mode/DogMode/issues/71) continua In Progress até validação da
-conta real e entrega/configuração do frontend público. MFA é opcional no pool; o teste acima não
+O card [F7/#71](https://github.com/Dog-Mode/DogMode/issues/71) registra a entrega pública e continua
+In Progress para as pendências explícitas; não confundir login com integração de domínio (#78). MFA é opcional no pool; o teste acima não
 comprova inscrição nem desafio TOTP. Não marcar e-mail como verificado sem verificação real.
 F5 cobre somente Cognito e autenticação no backend. A entrega dos serviços está nos PRs
 [gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
 [cadastro#17](https://github.com/Dog-Mode/cadastro-service/pull/17), ambos mergeados.
 O card F5 reúne os links da entrega e os resultados da verificação.
+
+## Deploy público verificado
+
+Por solicitação explícita do usuário, a imagem de produção do frontend foi publicada e implantada
+pelo CLI/CloudFormation. Origem: saída `FrontendUrl` de `dogmode-dev-frontend-runtime`. Revisão
+`bc3bd4642589761ead627551953e08c95b7b352b`; digest
+`sha256:8620037282f65ae075024acc95ff585cad27067b6e5c2720acba212973324cce`.
+
+Os change sets revisados modificaram somente FrontendService; TaskDefinition/Service do gateway;
+e URLs do BrowserClient. Nenhum pool, usuário existente, regra IAM, subnet ou security group foi
+substituído/alterado. Os três stacks terminaram UPDATE_COMPLETE. O frontend tem um target ALB
+saudável; o gateway tem um container saudável; ambos têm uma task e nenhuma pendente.
+
+Chromium na URL HTTPS real verificou login/PKCE, callback sem query residual, recarga, refresh,
+logout, revogação e rejeição de callback não solicitado. Conta sintética removida. As chamadas de
+domínio continuam retornando 503 explícito porque GATEWAY_URL ainda não está configurado no frontend
+público; Cadastro mantém mock. A integração completa e sua persistência pertencem a #78.
+A entrada HTTP do gateway permanece restrita ao operador e não foi acessível desta máquina; a
+verificação de saúde veio do ECS, sem abrir acesso nem enviar tokens por HTTP público.
 
 ## Limites do backend
 

@@ -36,8 +36,7 @@ the deployment parameter JSON outside this repository. Obtain its real values fr
 account; never replace missing values with examples or another team's resources.
 
 The optional Cognito parameters are injected as `COGNITO_ISSUER` and `COGNITO_APP_CLIENT_ID`.
-Image-only CI preserves them with `UsePreviousValue`. These source changes are validated but have
-not reconfigured the running gateway. Authentication alone does not configure private upstreams;
+Image-only CI preserves them with `UsePreviousValue`. These parameters are deployed and the gateway task reports healthy in ECS. Authentication alone does not configure private upstreams;
 that network/runtime work remains #78. See [browser authentication evidence](../cognito/README.md).
 
 ## Deployment

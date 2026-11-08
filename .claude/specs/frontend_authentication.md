@@ -71,15 +71,20 @@ Reuse the token provider and same-origin proxy: no new auth service, user store 
 - TC-7 (REQ-8): hosted invitation/password/email/MFA flow verified with an authorized real user.
 
 ## Current status
-Shared session, callback/logout UI and public configuration implemented in the frontend. 143 unit
-tests, typecheck, lint, production build and three Chromium protocol tests pass. Real Cognito tests
-passed required password change, callback, refresh, authenticated frontend/gateway/Saneamento 200,
-missing-group 403, anonymous 401, hosted logout and refresh revocation. Disposable user removed.
-A real invitation was sent to the user-authorized email and User assigned; personal login feedback
-is pending. Optional TOTP enrollment/challenge has not been tested.
+Shared session, callback/logout UI and public configuration implemented. 143 unit tests, typecheck,
+lint, production build and three Chromium protocol tests pass. Real local Cognito/gateway/Saneamento
+checks passed required password change, callback, refresh, User200/missing-group403/anonymous401,
+logout and revocation. The invited user confirmed login; email_verified remains absent and optional
+TOTP enrollment/challenge is untested.
 
-The reviewed Cognito UPDATE added only BrowserClient/LoginDomain, preserving pool/users. Current
-callbacks use the implemented localhost:3000 routes. Frontend/gateway public runtime parameter
-changes are prepared and AWS-validated, but the public app still runs its previous image. Publishing
-source and the public rollout need the user's push/deployment instruction; no partial PR. #78
-persistence remains independent. Parent Compose/env edits remain visible pending service delivery.
+User explicitly authorized public deployment. Production revision bc3bd4642589761ead627551953e08c95b7b352b
+was checked at ECS resource limits, published to ECR and deployed. Frontend/gateway/Cognito stacks
+are UPDATE_COMPLETE. Real HTTPS browser login, reload, refresh, logout/revocation and bad callback
+rejection pass; disposable identity removed. One frontend ALB target and gateway container are healthy.
+Cognito callbacks now use the real public frontend origin; localhost callbacks are no longer enabled.
+
+No IAM/network/pool replacement or main-only trust exception. Gateway operator endpoint was unreachable
+from this machine; no tokens sent over its public HTTP endpoint. Frontend domain proxy remains
+unconfigured/503 and Cadastro mock until #78. No Git source push/PR/merge; parent Compose/env and
+service pointers retain their integration delivery gate. F7 remains In Progress for explicit remaining
+checks, including email/MFA needs and domain integration evidence; no claim of full application rollout.
