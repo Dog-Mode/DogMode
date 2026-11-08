@@ -18,8 +18,10 @@ name-only subject examples do not match this repository. Never retrieve or print
 The role can push only to the existing gateway ECR repository and operate only the existing gateway
 stack, its `gateway-ci-*` change sets, task-definition family and ECS service. PassRole is limited to
 the existing ECS execution role and `ecs-tasks.amazonaws.com`. ECR authorization and task-definition
-registration require resource wildcards. Registration does not grant permission to run other services.
-There is no data, Secrets Manager, Cognito, networking or frontend access.
+registration require resource wildcards. Read-only `DescribeVpcs`/`DescribeSubnets` also require
+wildcards and are restricted to the stack region; CloudFormation needs them to validate existing
+AWS-specific parameters. Registration does not grant permission to run other services. There is no
+data, Secrets Manager, Cognito, networking mutation or frontend access.
 
 The OIDC provider is retained on deletion/replacement because other repositories may later share it.
 The role is managed by this stack. It does not create an ECS CloudFormation service role or AWS keys.
