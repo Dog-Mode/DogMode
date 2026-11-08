@@ -43,6 +43,7 @@ The frontend workflow reads public repository AWS/stack variables, preserving ap
 | Express Mode can share load balancers. | Official Express resources/defaults documentation | Preflight found one existing gateway service and no load balancers; refuse adoption of unrelated infrastructure. |
 | Default Express scaling reaches 20 tasks. | Official Express first-run docs | Explicit min=max=1 and document underlying compute/ALB/log costs. |
 | CloudFormation update requires more than Express API permission. | Live public resource schema handlers.update.permissions | Scope required ECS service/revision/deployment, register and PassRole permissions; allow regional task-definition describe where ARN scoping is unsupported. |
+| Express prefixes the task family with the cluster name. | Actual first service task-definition ARN | Scope registration/tagging to ClusterName-Name, rather than guessing the service name alone. |
 | A fresh local checkout has no dependencies. | Ordinary sibling checkout, Node/npm installed, no frontend Docker image | Respect the global installation permission rule before downloading dependencies; prepare infrastructure/YAML independently. |
 
 ## Test cases

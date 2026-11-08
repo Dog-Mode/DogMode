@@ -319,7 +319,7 @@
                     "ecs:TagResource"
                   ],
                   "Resource": {
-                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${Name}:*"
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${ClusterName}-${Name}:*"
                   }
                 },
                 {

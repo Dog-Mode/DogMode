@@ -78,7 +78,8 @@ an update rollback or wrong digest fails CI. Never update the managed ECS servic
 ## Verification status and limits
 
 Template validation and local resource/policy invariants passed. The unchanged app built on Node 24 /
-Next.js 16.4.5; typecheck, lint and 95 unit tests passed in Docker. Production npm audit had zero
+Next.js 16.4.5; after adopting the merged batch screen, typecheck, lint and 106 unit tests passed
+in Docker. Production npm audit had zero
 findings; installation reported eight moderate development-dependency findings. No versions changed.
 Non-root health/mock/registration/fail-closed checks passed. Browser checks remain in existing CI;
 no local browser was installed. AWS provisioning and the first real updated workflow run are pending.
