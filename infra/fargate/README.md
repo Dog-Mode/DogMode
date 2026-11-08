@@ -119,3 +119,38 @@ References: [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/de
 [task execution roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html),
 [Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html),
 and [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/).
+
+
+## Prepared domain runtime (#78, not deployed)
+
+The optional integrated mode uses **one task: gateway + Cadastro + Saneamento**, 1 vCPU and
+4 GiB memory. A real S3 Saneamento run peaked near 1.6 GiB; the old 512 MiB task is insufficient.
+The task binds Cadastro to loopback8001 and Saneamento to loopback8002. The gateway calls both
+over localhost, supported by awsvpc networking. Domain ports are not published.
+
+Supply both `CadastroImageDigest` and `SaneamentoImageDigest`, `FilesBucketName` and
+`RuntimeSecretArn` together with the gateway digest. The existing bucket must already contain
+`arquivos_sanitizados/cadastro/state.zip`; a missing state never initializes empty. The existing
+Secrets Manager JSON must contain `ANTHROPIC_API_KEY` and `INTERNAL_SERVICE_TOKEN`. The execution
+role injects only the internal token into the gateway, and both values into domain containers.
+Never supply secret values as CloudFormation parameters. The task role cannot retrieve secrets.
+
+Two retained ECR repositories provide domain-image prerequisites even in bootstrap mode. The task
+role reads the original workbooks and reads/writes only the documented application prefixes;
+original writes/deletions are explicitly denied. The three containers share a task role, so these
+permissions do not isolate one container from another. No shared access keys are provisioned.
+
+Saneamento paths use S3 uploads, immutable proposal run prefixes and agent logs. There is no current
+master publication or automatic approval. All LLM stages use Sonnet5.5; the optional question stage
+keeps its deterministic template. Cadastro polls every five seconds to reduce snapshot reads while idle.
+
+This preparation **does not enable the frontend network path**: ingress remains operator /32 only.
+Stable private routing/security-group access, durable Saneamento jobs and shared approved publication
+are still rollout gates. Do not enable the integrated task before those runtime checks are complete.
+
+Verification: `python3 infra/fargate/verify_template.py` checks both modes' port/secret/IAM boundaries;
+CloudFormation `validate-template` passed. These checks do not prove deployed IAM or health. Existing
+gateway CI preserves every non-image stack parameter, including these optional domain settings.
+
+AWS references: [task-local networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking-awsvpc.html),
+[Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html).

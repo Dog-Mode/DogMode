@@ -33,8 +33,20 @@ Verification: previous gateway/frontend/Saneamento authentication and routing ch
 Cadastro's complete suite passed (273 tests / 2 real-provider skips), including cancellation and user-scoped idempotency. The production image builds and is exercised with a synthetic
 ETL seed. Real S3 CLI checks passed: SSE-S3, first-create conflict, conditional replacement, stale ETag
 rejection and exact VersionId recovery. Only uniquely named synthetic test versions were deleted.
-These checks do not prove application-task IAM or the end-to-end cloud integration. Source workbooks
-referenced under Saneamento `data/` are gitignored and absent here; the project bucket is empty.
+These checks do not prove application-task IAM or the end-to-end cloud integration. The supplied workbooks are gitignored in Saneamento `data/`. All three originals and the private
+Cadastro seed snapshot are now uploaded with first-create preconditions, SHA-256 verification and
+recorded S3 VersionIds. Runtime credentials are held in Secrets Manager, never in source.
+
+Real-data checks: ETL 25/25 cases; Cadastro authenticated HTTP reads from S3 returned all 44 PDM
+classes and rejected anonymous/retired-role access. Both SDKs completed real Sonnet 5.5 calls.
+Saneamento read the original workbooks directly from S3 and generated verified review proposals:
+23,554 input materials, 21,129 proposed output materials, 1,803 proposed groups. No current master
+manifest was created. The run took 109 seconds and peaked at about 1.6 GiB on the development machine.
+
+The Fargate template now prepares an optional integrated 1 vCPU/4 GiB task with loopback domain ports
+8001/8002 and gateway8080. Domain images, seed bucket and secret must be supplied together. The
+existing gateway-only mode remains the default. This template has not been applied; stable private
+frontend networking, durable Saneamento jobs and shared approved publication remain open gates.
 
 Service checkpoint commits must land in their repositories before publishing parent gitlink updates.
 The local Compose changes currently depend on those prepared service checkouts. Keep #78 open until

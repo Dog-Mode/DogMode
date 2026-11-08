@@ -57,3 +57,21 @@ Existing frontend delivery and retired-service cleanup checkpoints remain preser
 
 ## Local implementation checkpoint
 Protected gateway Saneamento routes, internal API authentication, bounded uploads/downloads and frontend bearer forwarding are implemented on service feature branches. Compose wiring uses existing local PostgreSQL and a separate Saneamento volume; this does not decide AWS persistence. Gateway/123 frontend/11 Saneamento targeted checks pass. Implementation and remaining cloud/auth boundaries: docs/planos/service-integration.md. Original readiness findings above describe the fetched baseline; storage and cloud verification remain open.
+
+
+## Prepared single-task domain runtime
+REQ-6 uses the existing Fargate template: optional domain-image digests, seed-bucket name and
+Secrets Manager ARN enable one 1 vCPU/4 GiB task. Gateway8080 calls loopback Cadastro8001 and
+Saneamento8002. Both use Sonnet5.5. Runtime secret injection is in the execution role's inline policy
+so policy attachment is ordered before task creation. Shared task IAM permits scoped S3 prefixes,
+explicitly denies original mutation, and does not grant application GetSecretValue.
+
+Plan checks: the measured real Saneamento run peaked1.6GiB, so512MiB is rejected. All containers
+share IAM (accepted user-requested one-task limitation); per-container isolation is not claimed.
+Blank domain digests retain gateway-only bootstrap; partial domain configuration fails the CFN rule.
+No new RDS database or public domain port. No frontend security-group widening in this checkpoint.
+
+Verification: real ETL25/25, real S3 Cadastro HTTP/auth/PDM reads, both real Sonnet SDK calls, real
+Saneamento S3 run with verified outputs (23554 ->21129 proposed materials,1803 groups). Template
+validation and boundary self-check pass. Template not applied: private frontend routing, durable
+Saneamento jobs, shared approved publication and cloud flow checks remain rollout gates.

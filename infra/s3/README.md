@@ -127,3 +127,19 @@ The existing bucket is empty of source datasets. Synthetic Cadastro snapshot che
 first-create rejection, conditional replacement, stale-ETag rejection and exact-version recovery.
 Only versions under that check's unique `integration-tests/cadastro/<uuid>/state.zip` key were removed.
 No permanent dataset, service IAM permission or bucket configuration was changed.
+
+
+## Real input preparation — 2026-11-08
+
+The three supplied challenge workbooks are uploaded under
+`arquivos_originais/base_materiais/2026-11-08/`,
+`arquivos_originais/pedidos_cadastro/2026-11-08/` and `arquivos_originais/pdm/v1/`.
+The initial Cadastro snapshot is `arquivos_sanitizados/cadastro/state.zip`. Uploads used
+`If-None-Match: *`, SSE-S3 and verified SHA-256 checksums; exact version metadata stays in operator
+evidence outside source. Original files were never renamed or overwritten.
+
+Real production-container checks passed: Cadastro authenticated PDM/class-search reads from S3;
+Saneamento original-file reads, proposal-output writes, manifest hashes and decision-log validation.
+The unique verification run remains a review proposal under `arquivos_sanitizados/execucoes/`,
+not an approved current base. No `vigente.json` pointer was published. Application task-role
+verification and the ECS rollout remain part of #78.

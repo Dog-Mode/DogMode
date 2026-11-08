@@ -40,7 +40,7 @@
         <mxCell id="cadastro-state" value="Atomic commit" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="cadastro" target="private-state">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="saneamento-s3" value="Planned S3 runtime" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="saneamento" target="shared-s3">
+        <mxCell id="saneamento-s3" value="S3 IO verified; ECS rollout pending" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="saneamento" target="shared-s3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="cadastro-publication" value="Planned outbox publication" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="cadastro" target="shared-s3">
