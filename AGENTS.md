@@ -355,8 +355,6 @@ O bootstrap público serve a aplicação real em modo mock, sem login ou gateway
 infraestrutura, custos e limites em [`infra/frontend-ecs/README.md`](infra/frontend-ecs/README.md).
 O CI/CD em um único YAML está em preparação nas tarefas #88 e frontend#12; o teste remoto do novo
 deploy ainda está pendente. F7 e #78 continuam responsáveis pela autenticação e integração.
-O stack Amplify anterior preserva apenas sua página estática de verificação, descrita em
-[`infra/frontend/README.md`](infra/frontend/README.md).
 
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,

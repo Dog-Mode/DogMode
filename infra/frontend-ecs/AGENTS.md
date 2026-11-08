@@ -5,7 +5,7 @@ Matheus, infrastructure/DevOps; Iran coordinates CI/CD. Miqueias owns the fronte
 
 ## Responsibility
 Host the existing Next.js standalone image on ECS Express Mode and configure scoped GitHub deployment.
-The static Amplify bootstrap remains separate; browser authentication and service integration are later tasks.
+Browser authentication and service integration are later tasks.
 
 ## Stack
 CloudFormation JSON, installed AWS/GitHub CLI and Docker. No CI helper scripts or new local tools.

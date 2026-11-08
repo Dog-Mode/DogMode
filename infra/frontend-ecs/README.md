@@ -15,7 +15,7 @@ Matheus owns this DevOps delivery, with Iran coordinating CI/CD. No frontend sub
 The initial app runs `FRONTEND_DATA_MODE=mock`, without a gateway URL or application task permissions.
 It serves the actual registration UI with its existing simulated-data label. F7 remains responsible
 for browser/Cognito login and #78 for ready-service integration. Private datasets/RDS and gateway
-network/auth configuration are unchanged. The old static Amplify check remains available separately.
+network/auth configuration are unchanged.
 
 `template.json` inputs are verified cluster/subnet IDs, existing GitHub provider ARN, actual immutable
 frontend subject prefix and image digest. Read outputs for repository URI, role ARNs, service ARN and
@@ -96,5 +96,4 @@ See the [editable diagram](../../docs/diagrams/frontend-ci-cd.drawio).
 References: [Express Mode](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html),
 [managed resources/defaults](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-work.html),
 [CloudFormation resource](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ecs-expressgatewayservice.html),
-[infrastructure role policy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonECSInfrastructureRoleforExpressGatewayServices.html),
-[Amplify Next.js support](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-amplify-support.html).
+[infrastructure role policy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonECSInfrastructureRoleforExpressGatewayServices.html).

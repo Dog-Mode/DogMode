@@ -12,7 +12,7 @@ Frontend #12 owns pipeline delivery; parent #88 owns infrastructure. Miqueias re
   Check for existing Express/shared ALB resources before creation. Set min/max tasks to one and
   health path /health; select task CPU/memory after testing the actual container.
 - REQ-3: Give the frontend managed public HTTPS without a guessed custom domain. Keep the existing
-  static Amplify page until the real app is verified. Preserve gateway, Cognito, RDS, private files,
+  existing infrastructure until the real app is verified. Preserve gateway, Cognito, RDS, private files,
   other services and workshop resources. No frontend submodule or API integration is added.
 - REQ-4: Use explicit mock mode and no gateway URL for this release. Verify /health, /api/config,
   /cadastro and fail-closed /api/gw behavior. This is a mock application release, not browser auth or
@@ -28,6 +28,8 @@ Frontend #12 owns pipeline delivery; parent #88 owns infrastructure. Miqueias re
   and GitHub variable before completion. Push/test publication still needs the user's go-ahead.
 - REQ-8: Verify real image/runtime, policy/plan boundaries, actual GitHub/OIDC/deployment and public
   HTTPS. Document rollback, costs and limits; use small checkpoint commits. No partial PRs.
+- REQ-9: Remove the obsolete static-hosting template, publisher, setup page, diagram and references.
+  Keep ECS Express as the documented frontend runtime. Repository cleanup does not delete AWS resources.
 
 ## Interface
 Parent infra/frontend-ecs owns AWS resources. Inputs are existing cluster/public subnet IDs, existing
@@ -39,7 +41,7 @@ The frontend workflow reads public repository AWS/stack variables, preserving ap
 | Finding | Evidence | Resolution |
 | --- | --- | --- |
 | Static hosting cannot execute this app's proxy/config routes. | Frontend AGENTS.md, standalone Next config and docs/api.md | User chose to preserve Next.js 16 and adapt hosting; use the existing container on Fargate. |
-| Managed Amplify Next support currently stops at v15. | Official ssr-amplify-support documentation | Avoid framework downgrade or a custom SSR adapter; keep the old setup while verifying the new host. |
+| The selected framework must retain its server routes and current version. | Frontend AGENTS.md, standalone Dockerfile and user decision | Use the existing container on ECS Express without a framework downgrade or custom SSR adapter. |
 | Express Mode can share load balancers. | Official Express resources/defaults documentation | Preflight found one existing gateway service and no load balancers; refuse adoption of unrelated infrastructure. |
 | Default Express scaling reaches 20 tasks. | Official Express first-run docs | Explicit min=max=1 and document underlying compute/ALB/log costs. |
 | CloudFormation update requires more than Express API permission. | Live public resource schema handlers.update.permissions | Scope required ECS service/revision/deployment, register and PassRole permissions; allow regional task-definition describe where ARN scoping is unsupported. |
