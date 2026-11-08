@@ -83,6 +83,18 @@
       "Type": "String",
       "Default": "",
       "Description": "Trusted Cognito managed login origin for authenticated user profile synchronization."
+    },
+    "PdmSemanticModelPath": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^/models/[a-zA-Z0-9_-]+$",
+      "Description": "Local pinned model baked into the Cadastro image; empty disables neural PDM fallback."
+    },
+    "PdmSemanticModelRevision": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^[a-f0-9]{40}$",
+      "Description": "Immutable revision baked into the image, supplied with its model path."
     }
   },
   "Conditions": {
@@ -415,14 +427,14 @@
         "Cpu": {
           "Fn::If": [
             "DomainServicesEnabled",
-            "1024",
+            "2048",
             "256"
           ]
         },
         "Memory": {
           "Fn::If": [
             "DomainServicesEnabled",
-            "4096",
+            "8192",
             "512"
           ]
         },
@@ -619,6 +631,30 @@
                     "Value": {
                       "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros"
                     }
+                  },
+                  {
+                    "Name": "CADASTRO_PDM_SEMANTIC_MODEL",
+                    "Value": {
+                      "Ref": "PdmSemanticModelPath"
+                    }
+                  },
+                  {
+                    "Name": "CADASTRO_PDM_SEMANTIC_REVISION",
+                    "Value": {
+                      "Ref": "PdmSemanticModelRevision"
+                    }
+                  },
+                  {
+                    "Name": "CADASTRO_PDM_SEMANTIC_DEVICE",
+                    "Value": "cpu"
+                  },
+                  {
+                    "Name": "OMP_NUM_THREADS",
+                    "Value": "2"
+                  },
+                  {
+                    "Name": "MKL_NUM_THREADS",
+                    "Value": "2"
                   }
                 ],
                 "Secrets": [
@@ -645,7 +681,7 @@
                   "Interval": 30,
                   "Timeout": 5,
                   "Retries": 3,
-                  "StartPeriod": 60
+                  "StartPeriod": 300
                 },
                 "LogConfiguration": {
                   "LogDriver": "awslogs",

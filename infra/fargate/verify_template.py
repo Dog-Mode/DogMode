@@ -11,8 +11,8 @@ def main():
     gateway, cadastro, saneamento = task['ContainerDefinitions']
     assert gateway['Name'] == 'gateway'
     assert gateway['PortMappings'][0]['ContainerPort'] == 8080
-    assert task['Cpu']['Fn::If'] == ['DomainServicesEnabled', '1024', '256']
-    assert task['Memory']['Fn::If'] == ['DomainServicesEnabled', '4096', '512']
+    assert task['Cpu']['Fn::If'] == ['DomainServicesEnabled', '2048', '256']
+    assert task['Memory']['Fn::If'] == ['DomainServicesEnabled', '8192', '512']
     for wrapped, name, port in [(cadastro, 'cadastro', 8001), (saneamento, 'saneamento', 8002)]:
         condition, container, disabled = wrapped['Fn::If']
         assert condition == 'DomainServicesEnabled'
@@ -21,6 +21,11 @@ def main():
         assert 'PortMappings' not in container
         env = {item['Name']: item['Value'] for item in container['Environment']}
         if name == 'cadastro':
+            assert env['CADASTRO_PDM_SEMANTIC_MODEL'] == {'Ref': 'PdmSemanticModelPath'}
+            assert env['CADASTRO_PDM_SEMANTIC_REVISION'] == {'Ref': 'PdmSemanticModelRevision'}
+            assert env['CADASTRO_PDM_SEMANTIC_DEVICE'] == 'cpu'
+            assert env['OMP_NUM_THREADS'] == env['MKL_NUM_THREADS'] == '2'
+            assert container['HealthCheck']['StartPeriod'] == 300
             assert env['CADASTRO_BIND_ADDR'] == f'127.0.0.1:{port}'
             assert env['CADASTRO_LLM_MODEL_CLASSIFICA'] == 'claude-sonnet-5-5'
             assert env['CADASTRO_LLM_MODEL_EXTRAI'] == 'claude-sonnet-5-5'
