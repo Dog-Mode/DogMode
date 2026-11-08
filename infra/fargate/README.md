@@ -126,7 +126,8 @@ and [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/).
 The optional integrated mode uses **one task: gateway + Cadastro + Saneamento**, 1 vCPU and
 4 GiB memory. A real S3 Saneamento run peaked near 1.6 GiB; the old 512 MiB task is insufficient.
 The task binds Cadastro to loopback8001 and Saneamento to loopback8002. The gateway calls both
-over localhost, supported by awsvpc networking. Domain ports are not published.
+over localhost, supported by awsvpc networking. Domain ports are not published. Saneamento
+receives an explicit command override: its image CMD otherwise fixes port8000 regardless of environment settings.
 
 Supply both `CadastroImageDigest` and `SaneamentoImageDigest`, `FilesBucketName` and
 `RuntimeSecretArn` together with the gateway digest. The existing bucket must already contain

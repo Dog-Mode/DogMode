@@ -28,6 +28,9 @@ def main():
             assert env['SANEAMENTO_API_HOST'] == '127.0.0.1'
             assert env['SANEAMENTO_API_PORTA'] == str(port)
             assert env['CLAUDE_MODEL'] == 'claude-sonnet-5-5'
+            assert container['Command'] == ['/app/.venv/bin/saneamento-api', '--host',
+                                            env['SANEAMENTO_API_HOST'], '--porta',
+                                            env['SANEAMENTO_API_PORTA']]
         assert {s['Name'] for s in container['Secrets']} == {'ANTHROPIC_API_KEY', 'INTERNAL_SERVICE_TOKEN'}
         assert all('${RuntimeSecretArn}:' in s['ValueFrom']['Fn::Sub'] for s in container['Secrets'])
     assert {s['Name'] for s in gateway['Secrets']['Fn::If'][1]} == {'INTERNAL_SERVICE_TOKEN'}

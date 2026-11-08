@@ -650,7 +650,14 @@
                     },
                     "awslogs-stream-prefix": "saneamento"
                   }
-                }
+                },
+                "Command": [
+                  "/app/.venv/bin/saneamento-api",
+                  "--host",
+                  "127.0.0.1",
+                  "--porta",
+                  "8002"
+                ]
               },
               {
                 "Ref": "AWS::NoValue"
