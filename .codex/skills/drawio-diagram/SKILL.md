@@ -21,7 +21,7 @@ Read `references/styles.md` for copy-paste style strings and `references/example
 
 ## Procedure
 
-1. Confirm the subject and the output path. Default `docs/diagrams/<slug>.drawio`.
+1. Confirm the subject and the output path. Default `docs/diagramas/<slug>.drawio`.
 2. If the file already exists, **read it and edit in place, preserving existing ids.** Do not regenerate from scratch — that breaks any manual tweak the user made.
 3. **Sketch the node list and edge list in plain text and show the user before writing any XML.** Getting the graph wrong is cheap to fix here and expensive to fix in XML.
 4. Lay out on a 20px grid: default box 160×60, 80px gutters, left-to-right or top-to-bottom. **Compute every coordinate explicitly** — do not eyeball.
@@ -35,13 +35,13 @@ Read `references/styles.md` for copy-paste style strings and `references/example
 Run both, via the repo's package manager if it wraps command execution:
 
 ```bash
-python -c "import xml.etree.ElementTree as ET,sys;ET.parse(sys.argv[1]);print('xml ok')" docs/diagrams/<f>.drawio
+python -c "import xml.etree.ElementTree as ET,sys;ET.parse(sys.argv[1]);print('xml ok')" docs/diagramas/<f>.drawio
 ```
 
 Then the dangling-reference check — a `source`/`target` pointing at an id that does not exist is the most common way a hand-written `.drawio` silently renders wrong:
 
 ```bash
-python - docs/diagrams/<f>.drawio <<'PY'
+python - docs/diagramas/<f>.drawio <<'PY'
 import sys, xml.etree.ElementTree as ET
 cells = ET.parse(sys.argv[1]).iter("mxCell")
 cells = list(cells)
@@ -60,7 +60,7 @@ Report both outputs. If `bad` is non-empty, fix it before handing off.
 
 If the repo's diagrams are ASCII or Mermaid in markdown, **that stays canonical** — it renders on GitHub, in a terminal, and in this transcript. A `.drawio` file is then *additive*:
 
-- Link it from the nearby markdown: `See also: [editable diagram](diagrams/system-overview.drawio)`.
+- Link it from the nearby markdown: `See also: [editable diagram](diagramas/system-overview.drawio)`.
 - Keep the in-markdown diagram in sync when you change the XML.
 - **Never delete an in-markdown diagram** in favour of a file the user cannot see in a terminal.
 - Do not commit exported PNG/SVG unless asked.

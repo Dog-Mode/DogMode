@@ -17,9 +17,8 @@ The execution role may pull this repository's images and write this log group's 
 authorization requires a wildcard resource; no application task role is granted.
 
 No VPC, subnet, route, NAT gateway, load balancer, RDS instance, domain-service container or frontend
-is created here. Existing workshop networking and machines are untouched. The confirmed database
-target is **one RDS PostgreSQL instance with separate PDM and registration databases**; Cadastro's
-current single-database implementation still needs adapting before that integration.
+is created here. Existing workshop networking and machines are untouched. RDS is retained for future user data; the two unused material/PDM databases were removed.
+Cadastro persistence and domain-service rollout remain in #78.
 
 ## Parameters
 
@@ -30,10 +29,15 @@ current single-database implementation still needs adapting before that integrat
 | `SubnetIds` | Existing public subnets in that VPC; select two different availability zones. |
 | `HealthAccessCidr` | Verified public operator IPv4 address with `/32`; no broad CIDR is accepted. |
 | `GatewayImageDigest` | Empty for prerequisites; set to a published `sha256:` digest to create the task/service. |
+| `CognitoIssuer`, `CognitoClientId` | Supply both from Cognito stack outputs, or leave both empty to fail closed. No secret. |
 
 Do not commit deployment outputs, account-specific identifiers, IP addresses or credentials. Keep
 the deployment parameter JSON outside this repository. Obtain its real values from the selected
 account; never replace missing values with examples or another team's resources.
+
+The optional Cognito parameters are injected as `COGNITO_ISSUER` and `COGNITO_APP_CLIENT_ID`.
+Image-only CI preserves them with `UsePreviousValue`. These parameters are deployed and the gateway task reports healthy in ECS. Authentication alone does not configure private upstreams;
+that network/runtime work remains #78. See [browser authentication evidence](../cognito/README.md).
 
 ## Deployment
 
@@ -108,10 +112,74 @@ flowchart LR
 ```
 
 The pending RDS/domain-service integration is shown in the
-[editable diagram](../../docs/diagrams/fargate-bootstrap.drawio). The XML is validated; no rendered
+[editable diagram](../../docs/diagramas/fargate-bootstrap.drawio). The XML is validated; no rendered
 export is included. The implementation spec is mirrored under `.codex/specs/` and `.claude/specs/`.
 
 References: [Fargate networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html),
 [task execution roles](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html),
 [Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html),
 and [AWS Fargate pricing](https://aws.amazon.com/fargate/pricing/).
+
+
+## Prepared domain runtime (#78, not deployed)
+
+The optional integrated mode uses **one task: gateway + Cadastro + Saneamento**, 1 vCPU and
+4 GiB memory. A real S3 Saneamento run peaked near 1.6 GiB; the old 512 MiB task is insufficient.
+The task binds Cadastro to loopback8001 and Saneamento to loopback8002. The gateway calls both
+over localhost, supported by awsvpc networking. Domain ports are not published. Saneamento
+receives an explicit command override: its image CMD otherwise fixes port8000 regardless of environment settings.
+
+Supply both `CadastroImageDigest` and `SaneamentoImageDigest`, `FilesBucketName` and
+`RuntimeSecretArn` together with the gateway digest. The existing bucket must already contain
+`arquivos_sanitizados/cadastro/state.zip`; a missing state never initializes empty. The existing
+Secrets Manager JSON must contain `ANTHROPIC_API_KEY` and `INTERNAL_SERVICE_TOKEN`. The execution
+role injects only the internal token into the gateway, and both values into domain containers.
+Never supply secret values as CloudFormation parameters. The task role cannot retrieve secrets.
+
+Two retained ECR repositories provide domain-image prerequisites even in bootstrap mode. The task
+role reads the original workbooks and reads/writes only the documented application prefixes;
+original writes/deletions are explicitly denied. The three containers share a task role, so these
+permissions do not isolate one container from another. No shared access keys are provisioned.
+
+Saneamento paths use S3 uploads, immutable proposal run prefixes and agent logs. There is no current
+master publication or automatic approval. All LLM stages use Sonnet5.5; the optional question stage
+keeps its deterministic template. Cadastro polls every five seconds to reduce snapshot reads while idle.
+
+This preparation **does not enable the frontend network path**: ingress remains operator /32 only.
+Durable Saneamento HTTP jobs passed local restart/shutdown and real S3 record checks. Stable private
+routing/security-group access and shared approved publication remain rollout gates. Do not enable
+the integrated task before those runtime checks are complete.
+
+Verification: `python3 infra/fargate/verify_template.py` checks both modes' port/secret/IAM boundaries;
+CloudFormation `validate-template` passed. These checks do not prove deployed IAM or health. Existing
+gateway CI preserves every non-image stack parameter, including these optional domain settings.
+
+AWS references: [task-local networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking-awsvpc.html),
+[Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html).
+
+
+## Required authenticated-user database for integrated rollout
+
+`UserDatabaseSecretArn` references the existing scoped application secret's `url` field;
+`UserDatabaseClientSecurityGroupId` attaches the existing private RDS client security group. Supply
+both together. The integrated domain mode requires them. The secret is injected only into the
+gateway as `GATEWAY_USERS_DATABASE_URL`; `GATEWAY_USERS_CA_FILE` points to its public RDS CA bundle.
+The execution role receives only this exact secret grant. Domain containers do not receive the URL.
+
+The retained instance is for application users. Bootstrap a dedicated user database/schema and
+apply the gateway-owned migration with a separate owner; do not recreate material/PDM databases or
+run the retired dual-database bootstrap. Never pass the master secret as the runtime user secret.
+The shared task network gets the existing client group's scoped PostgreSQL egress; RDS remains
+private with ingress from that group only. Actual bootstrap/least-privilege/live-flow checks are
+still required before applying this prepared template.
+
+
+## Private frontend route
+
+`FrontendSecurityGroupId` enables a private Cloud Map namespace in the existing VPC and an ECS
+gateway A record, TTL10s, using container health. Gateway ingress8080 permits that existing frontend
+group, while domain ports stay on loopback. VPC DNS support/hostnames must already be enabled.
+`PrivateGatewayUrl` is passed to the frontend GatewayUrl parameter; the browser continues to use
+HTTPS on the frontend origin. Frontend managed security groups are referenced, not adopted/modified.
+Private DNS/hosted-zone lookup fees apply. DNS/keep-alive during rolling updates can briefly fail a
+request; clients show a retryable error, never substitute mock data. No backend ALB or new VPC.

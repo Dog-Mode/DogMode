@@ -4,44 +4,16 @@ services:
     environment:
       GATEWAY_BIND_ADDR: 0.0.0.0:8080
       RUST_LOG: ${RUST_LOG:-info}
+      GATEWAY_USERS_DATABASE_URL: ${GATEWAY_USERS_DATABASE_URL:-}
+      GATEWAY_USERS_CA_FILE: ${GATEWAY_USERS_CA_FILE:-}
       COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_LOGIN_URL: ${COGNITO_LOGIN_URL:-}
       COGNITO_APP_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-}
-      CADASTRO_SERVICE_URL: ${CADASTRO_SERVICE_URL:-}
+      CADASTRO_SERVICE_URL: ${CADASTRO_SERVICE_URL:-http://cadastro:8000}
+      SANEAMENTO_SERVICE_URL: http://saneamento:8000
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
-
-  # Browser UI (Miqueias). Mock mode by default: the challenge data runs in the browser and nothing
-  # reaches a backend. In api mode its server-side proxy (/api/gw) calls only the gateway.
-  frontend:
-    build: ./services/frontend
-    environment:
-      FRONTEND_DATA_MODE: ${FRONTEND_DATA_MODE:-mock}
-      GATEWAY_URL: http://gateway:8080
-      PORT: "3000"
-    ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
-    depends_on:
-      - gateway
-
-  # Shared PostgreSQL instance, one schema and one role per service (plan D1). No published port:
-  # only services on the Compose network reach it.
-  postgres:
-    image: pgvector/pgvector:0.8.0-pg17
-    environment:
-      POSTGRES_DB: dogmode
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-      CADASTRO_DB_PASSWORD: ${CADASTRO_DB_PASSWORD:-}
-      BUSCA_DB_PASSWORD: ${BUSCA_DB_PASSWORD:-}
-    volumes:
-      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d dogmode"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
 
   # Internal only (plan D14/D19): no published port; the gateway is the single entry point and
   # every request must carry X-Internal-Token.
@@ -55,32 +27,57 @@ services:
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
-      CADASTRO_DATABASE_URL: postgresql://cadastro_app:${CADASTRO_DB_PASSWORD:-}@postgres:5432/dogmode
-      CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-opus-5-5}
-      CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-opus-5-5}
+      CADASTRO_STORAGE_URI: /app/runs/cadastro/state.zip
+      CADASTRO_VIGENTE_URI: ${CADASTRO_VIGENTE_URI:-}
+      CADASTRO_PUBLICACAO_PREFIXO: ${CADASTRO_PUBLICACAO_PREFIXO:-}
+      CADASTRO_LLM_MODEL_CLASSIFICA: ${CADASTRO_LLM_MODEL_CLASSIFICA:-claude-sonnet-5-5}
+      CADASTRO_LLM_MODEL_EXTRAI: ${CADASTRO_LLM_MODEL_EXTRAI:-claude-sonnet-5-5}
       CADASTRO_LLM_MODEL_PERGUNTA: ${CADASTRO_LLM_MODEL_PERGUNTA:-}
       CADASTRO_PDM_SEMANTIC_MODEL: ${CADASTRO_PDM_SEMANTIC_MODEL:-}
       CADASTRO_PDM_SEMANTIC_REVISION: ${CADASTRO_PDM_SEMANTIC_REVISION:-}
       CADASTRO_PDM_SEMANTIC_DEVICE: ${CADASTRO_PDM_SEMANTIC_DEVICE:-cpu}
       CADASTRO_PDM_SEMANTIC_QUERY_PROMPT: ${CADASTRO_PDM_SEMANTIC_QUERY_PROMPT:-}
-      # Empty until the worker-service serves the search contracts: the local stub runs exact + keyword search.
+      # Empty keeps the local exact + keyword search stub; no material-search provider is configured.
       BUSCA_SERVICE_URL: ${BUSCA_SERVICE_URL:-}
       # Empty until contracts/allowlist-dominios.v1.yaml is agreed (DogMode#23): V-17 rejects URL sources.
       ALLOWLIST_DOMINIOS_PATH: ${ALLOWLIST_DOMINIOS_PATH:-}
       CADASTRO_BIND_ADDR: 0.0.0.0:8000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-    depends_on:
-      postgres:
-        condition: service_healthy
+    volumes:
+      - cadastro-data:/app/runs
 
-  # Read side of M3 (Yuri, D30). Internal only; health works without database or keys. The contract
-  # routes are pending in the worker-service, so the cadastro keeps BUSCA_SERVICE_URL empty (local stub)
-  # until they exist; then set BUSCA_SERVICE_URL=http://worker:8000 in .env.
-  worker:
-    build: ./services/worker-service
+  saneamento:
+    build: ./services/saneamento-service
     environment:
-      RAG_HOST: 0.0.0.0
-      RAG_PORT: "8000"
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
+      SANEAMENTO_PROVEDOR: ${SANEAMENTO_PROVEDOR:-claude}
+      CLAUDE_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      SANEAMENTO_PREFIXOS: /app/runs
+      SANEAMENTO_ENVIO_ARQUIVOS: ${SANEAMENTO_ENVIO_ARQUIVOS:-1}
+      SANEAMENTO_ORIGINAIS: ${SANEAMENTO_ORIGINAIS:-}
+      SANEAMENTO_VIGENTE: ${SANEAMENTO_VIGENTE:-}
+      SANEAMENTO_NOVOS_CADASTROS: ${SANEAMENTO_NOVOS_CADASTROS:-}
+      SANEAMENTO_UPLOADS: /app/runs/uploads
+      SANEAMENTO_SAIDA: /app/runs/saida
+      SANEAMENTO_AUDITORIA: /app/runs/auditoria
+    volumes:
+      - saneamento-data:/app/runs
+
+  frontend:
+    build: ./services/frontend
+    environment:
+      FRONTEND_DATA_MODE: ${FRONTEND_DATA_MODE:-api}
+      GATEWAY_URL: http://gateway:8080
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_CLIENT_ID: ${COGNITO_APP_CLIENT_ID:-}
+      COGNITO_LOGIN_URL: ${COGNITO_LOGIN_URL:-}
+      FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:-}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - gateway
 
 volumes:
-  postgres-data:
+  cadastro-data:
+  saneamento-data:

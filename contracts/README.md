@@ -4,6 +4,11 @@ Tipos que cruzam serviços (plano `docs/planos/pipeline-cadastro.md`, seção 4 
 a versão no nome (`.v1`). Depois de acordado, mudança só compatível (campo opcional novo) ou nova
 versão. **Qualquer mudança aqui exige revisão do Miqueias e do Yuri.**
 
+O `worker-service` foi retirado do projeto após a remoção de seu repositório. Os nomes abaixo
+registram os participantes originais dos contratos v1; não representam um serviço ativo. Payloads
+e a identidade técnica legada são preservados até uma migração acordada pelos donos. A remoção
+não atribui automaticamente esses contratos completos ao Rag-Tools ou a outro provedor.
+
 | Arquivo | Provedor e consumidor | Conteúdo |
 |---|---|---|
 | `identity.md` | gateway-service para cadastro-service | Único papel humano User, mapeado para `cadastrista`; separação de `servico`, validação Cognito e headers confiáveis |

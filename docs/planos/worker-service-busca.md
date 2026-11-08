@@ -1,5 +1,9 @@
 # Briefing — lado de leitura do M3 no `worker-service` (Yuri)
 
+> Histórico: o repositório `worker-service` foi removido e o submódulo/runtime foram retirados na
+> tarefa #91. Este plano preserva as decisões anteriores; seus comandos e links ao serviço não
+> descrevem um checkout ativo. O provedor dos contratos completos deve ser acordado pelos donos.
+
 | Campo | Valor |
 |---|---|
 | Para | Yuri (dono do `worker-service`) e o agente que trabalhar no repositório dele |

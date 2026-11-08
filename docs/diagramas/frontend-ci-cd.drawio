@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="Frontend CI/CD" id="frontend-ci-cd">
+    <mxGraphModel grid="1" gridSize="20" page="1" pageWidth="1360" pageHeight="500">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="checks" value="Frontend CI checks" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="40" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="image" value="Tested image artifact" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="260" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="ecr" value="Frontend ECR / digest" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="480" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="cfn" value="Image-only CFN guard" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="700" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="express" value="ECS Express / Node 24" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="920" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="https" value="Managed HTTPS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="1140" y="200" width="160" height="60" as="geometry"/></mxCell>
+        <mxCell id="oidc" value="Exact frontend/main OIDC&#10;Separate scoped deploy role" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="480" y="40" width="380" height="80" as="geometry"/></mxCell>
+        <mxCell id="oidc-to-cfn" style="edgeStyle=orthogonalEdgeStyle;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="oidc" target="cfn"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="checks-to-image" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="checks" target="image"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="image-to-ecr" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="image" target="ecr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ecr-to-cfn" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ecr" target="cfn"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="cfn-to-express" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cfn" target="express"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="express-to-https" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="express" target="https"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="scope" value="Existing ECS cluster/default VPC; one frontend task in steady state.&#10;Explicit mock mode; gateway/Cognito/data integration stays separate." style="shape=note;whiteSpace=wrap;html=1;fillColor=#ffffcc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="480" y="340" width="600" height="80" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

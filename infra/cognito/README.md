@@ -68,41 +68,101 @@ outputs do stack e confira o documento OIDC/JWKS. O teste vivo
 temporários, sem envio de e-mail, e remove ambos ao final. Ele verifica Cognito → gateway → Cadastro
 sem precisar de URLs do frontend. Não cria nem altera materiais.
 
-## Frontend — F7 (Todo)
+## Frontend — F7 (autenticação verificada)
 
-- Definir as URLs reais de callback/logout e as origens CORS do frontend.
-- Inspecionar/aplicar a atualização que cria o client de navegador e seu domínio; não há URLs fictícias.
-- Implementar login por código/PKCE, state, nonce, refresh e logout no frontend.
-- Cadastrar as pessoas reais com o fluxo de verificação/MFA e atribuição administrativa do grupo User.
-- Verificar o fluxo completo no navegador, incluindo erros, expiração, refresh, logout e CORS.
+O frontend implementa código/PKCE com oidc-client-ts, nonce explícito, callback de uso único,
+refresh compartilhado, sessões por aba e logout. `/auth/callback` e `/auth/logout` são páginas reais.
+As chamadas usam proxies de mesma origem do Next.js; não há abertura de CORS no gateway.
 
-Por decisão do usuário, estas etapas pertencem ao card **[F7] Integrate frontend authentication with
-Cognito**, em **Todo** no [DogMode Kanban](https://github.com/orgs/Dog-Mode/projects/2), para depois.
+Na verificação de 2026-11-08, o stack recebeu somente `BrowserClient` e `LoginDomain`, preservando
+pool/grupo/usuários. Os primeiros callbacks usaram localhost:3000 para verificar a aplicação local. No deploy público
+autorizado em seguida, foram substituídos por `/auth/callback` e `/auth/logout` na origem HTTPS
+real do frontend ECS. As páginas foram verificadas antes da troca. Os callbacks locais não estão
+mais autorizados neste client.
+Leia IDs/domínio nas saídas do stack; não copie valores específicos da conta para o repositório.
+
+| Saída/configuração | Frontend | Gateway |
+|---|---|---|
+| `Issuer` | `COGNITO_ISSUER` | `COGNITO_ISSUER` |
+| `BrowserClientId` | `COGNITO_CLIENT_ID` | `COGNITO_APP_CLIENT_ID` |
+| `LoginBaseUrl` | `COGNITO_LOGIN_URL` | não usa |
+| Origem exata da aplicação | `FRONTEND_PUBLIC_URL` | não usa |
+
+No Compose, `COGNITO_APP_CLIENT_ID` alimenta ambos os nomes de client ID. O template ECS do frontend
+recebe `CognitoIssuer`, `CognitoClientId`, `CognitoLoginUrl`, `FrontendPublicUrl`; o gateway recebe
+os dois primeiros. Todos vazios mantêm o login desabilitado; configuração parcial é rejeitada.
+As configurações Cognito do frontend e gateway estão aplicadas nos respectivos stacks ECS.
+Deploys normais de imagem preservam todos esses parâmetros com `UsePreviousValue`.
+
+Verificação realizada:
+- 143 testes unitários frontend, typecheck, lint e build; três testes Chromium com OAuth simulado.
+- Navegador Chromium com Cognito real: primeiro login e troca obrigatória da senha temporária,
+  callback, refresh real e frontend → gateway → Saneamento com 200.
+- Conta sem grupo `User`: login aceito pelo Cognito e 403 no gateway. Anônimo: 401.
+- Logout real: sessão local apagada, refresh revogado e rejeitado pelo Cognito.
+- Conta sintética e credenciais de teste removidas. Convite real enviado ao endereço autorizado pelo
+  responsável, com grupo User. Ele confirmou o login; AWS confirmou conta CONFIRMED/enabled e
+  associação User. O atributo email_verified permanece ausente.
+
+O card [F7/#71](https://github.com/Dog-Mode/DogMode/issues/71) está Done por instrução do responsável,
+após verificação da autenticação. Inscrição TOTP real, código inválido rejeitado, código válido aceito e
+desafio MFA na hosted UI pública passaram com conta descartável. Login/PKCE, reload, refresh, logout,
+revogação e callback forjado também passaram. Conta/client temporários e credenciais foram removidos;
+nenhum convite foi enviado e nenhuma preferência MFA da conta real foi alterada.
+
+A configuração mantém criação somente por administrador, verificação de e-mail e recuperação apenas
+por e-mail verificado. A API rejeitou a tentativa de um usuário marcar o próprio email_verified.
+O e-mail da conta real continua sem confirmação; essa é uma ação do titular antes da recuperação de
+senha por e-mail. Não marcar e-mail como verificado sem verificação real. A integração dos serviços
+no ambiente público permanece em #78; o proxy retorna503 enquanto o backend não estiver configurado.
+Os checkpoints de source ainda aguardam publicação/PR/merge; Done registra a entrega verificada
+conforme a instrução explícita do responsável, sem afirmar que esses PRs já foram mergeados.
 F5 cobre somente Cognito e autenticação no backend. A entrega dos serviços está nos PRs
 [gateway#5](https://github.com/Dog-Mode/gateway-service/pull/5) e
 [cadastro#17](https://github.com/Dog-Mode/cadastro-service/pull/17), ambos mergeados.
 O card F5 reúne os links da entrega e os resultados da verificação.
 
+## Deploy público verificado
+
+Por solicitação explícita do usuário, a imagem de produção do frontend foi publicada e implantada
+pelo CLI/CloudFormation. Origem: saída `FrontendUrl` de `dogmode-dev-frontend-runtime`. Revisão
+`bc3bd4642589761ead627551953e08c95b7b352b`; digest
+`sha256:8620037282f65ae075024acc95ff585cad27067b6e5c2720acba212973324cce`.
+
+Os change sets revisados modificaram somente FrontendService; TaskDefinition/Service do gateway;
+e URLs do BrowserClient. Nenhum pool, usuário existente, regra IAM, subnet ou security group foi
+substituído/alterado. Os três stacks terminaram UPDATE_COMPLETE. O frontend tem um target ALB
+saudável; o gateway tem um container saudável; ambos têm uma task e nenhuma pendente.
+
+Chromium na URL HTTPS real verificou login/PKCE, callback sem query residual, recarga, refresh,
+logout, revogação e rejeição de callback não solicitado. Conta sintética removida. As chamadas de
+domínio continuam retornando 503 explícito porque GATEWAY_URL ainda não está configurado no frontend
+público; Cadastro mantém mock. A integração completa e sua persistência pertencem a #78.
+A entrada HTTP do gateway permanece restrita ao operador e não foi acessível desta máquina; a
+verificação de saúde veio do ECS, sem abrir acesso nem enviar tokens por HTTP público.
+
 ## Limites do backend
 
+Logout limpa a sessão da aba atual e o cookie Cognito; outras abas têm sessões próprias.
 A validação JWT offline aceita tokens já emitidos até a expiração, mesmo após remoção do grupo/logout.
-O client planejado limita access tokens a 15 minutos, com mais 30 segundos de tolerância no gateway;
+O client limita access tokens a 15 minutos, com mais 30 segundos de tolerância no gateway;
 se revogação imediata for necessária, será preciso um mecanismo adicional. O cooldown de atualização
 das chaves pode atrasar o reconhecimento de uma chave nova por até 30 segundos.
 O encaminhamento de traceparent recebido funciona; sua geração quando ausente segue como melhoria
 de observabilidade fora do escopo de autenticação.
 
-Fluxo (etapas do navegador pendentes):
+Fluxo implementado e verificado localmente:
 
 ```mermaid
 flowchart LR
     B[Navegador] -->|Código OAuth + PKCE| L[Hosted UI / app client]
     L --> P[User pool Cognito]
-    B -->|Access token| G[Gateway: validação JWT]
+    B -->|Access token| F[Proxy Next.js de mesma origem]
+    F -->|Access token| G[Gateway: validação JWT]
     G -.->|Chaves públicas| P
 ```
 
-Diagrama editável: [cognito-bootstrap.drawio](../../docs/diagrams/cognito-bootstrap.drawio).
+Diagrama editável: [cognito-bootstrap.drawio](../../docs/diagramas/cognito-bootstrap.drawio).
 
 Referências: [CloudFormation UserPool](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-userpool.html),
 [app client](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-userpoolclient.html),

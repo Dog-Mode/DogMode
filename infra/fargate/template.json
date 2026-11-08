@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Restricted DogMode gateway bootstrap on ECS Fargate in an existing default VPC.",
+  "Description": "DogMode gateway and optional S3-backed domain containers in one ECS Fargate task in an existing default VPC.",
   "Parameters": {
     "Name": {
       "Type": "String",
@@ -26,6 +26,63 @@
       "Default": "",
       "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
       "Description": "Published ECR digest. Empty creates only prerequisites; set after image push."
+    },
+    "CognitoIssuer": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Cognito user-pool issuer for access-token validation."
+    },
+    "CognitoClientId": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Allowed browser app client ID; no secret."
+    },
+    "CadastroImageDigest": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
+      "Description": "Verified published domain image digest; both domain digests enable the integrated task."
+    },
+    "SaneamentoImageDigest": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
+      "Description": "Verified published domain image digest; both domain digests enable the integrated task."
+    },
+    "FilesBucketName": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+      "Description": "Existing private project-files bucket containing the seeded Cadastro state."
+    },
+    "RuntimeSecretArn": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+$",
+      "Description": "Existing JSON secret with ANTHROPIC_API_KEY and INTERNAL_SERVICE_TOKEN."
+    },
+    "UserDatabaseSecretArn": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+$",
+      "Description": "Scoped user-database secret with url field; never the RDS master secret."
+    },
+    "UserDatabaseClientSecurityGroupId": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sg-[a-f0-9]+$",
+      "Description": "Existing database-client security group with scoped PostgreSQL egress."
+    },
+    "FrontendSecurityGroupId": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sg-[a-f0-9]+$",
+      "Description": "Existing frontend task group permitted to reach the private gateway."
+    },
+    "CognitoLoginUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Trusted Cognito managed login origin for authenticated user profile synchronization."
     }
   },
   "Conditions": {
@@ -35,6 +92,58 @@
           "Fn::Equals": [
             {
               "Ref": "GatewayImageDigest"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "DomainServicesEnabled": {
+      "Fn::And": [
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "CadastroImageDigest"
+                },
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "SaneamentoImageDigest"
+                },
+                ""
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "UserDatabaseEnabled": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "UserDatabaseSecretArn"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "PrivateRoutingEnabled": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "FrontendSecurityGroupId"
             },
             ""
           ]
@@ -201,12 +310,26 @@
                     "ecr:GetDownloadUrlForLayer",
                     "ecr:BatchGetImage"
                   ],
-                  "Resource": {
-                    "Fn::GetAtt": [
-                      "GatewayRepository",
-                      "Arn"
-                    ]
-                  }
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "GatewayRepository",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "CadastroRepository",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "SaneamentoRepository",
+                        "Arn"
+                      ]
+                    }
+                  ]
                 },
                 {
                   "Effect": "Allow",
@@ -220,6 +343,52 @@
                 }
               ]
             }
+          },
+          {
+            "Fn::If": [
+              "DomainServicesEnabled",
+              {
+                "PolicyName": "InjectBackendRuntimeSecrets",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Action": "secretsmanager:GetSecretValue",
+                      "Resource": {
+                        "Ref": "RuntimeSecretArn"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          },
+          {
+            "Fn::If": [
+              "UserDatabaseEnabled",
+              {
+                "PolicyName": "InjectScopedUserDatabaseSecret",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Action": "secretsmanager:GetSecretValue",
+                      "Resource": {
+                        "Ref": "UserDatabaseSecretArn"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
           }
         ],
         "Tags": [
@@ -243,8 +412,20 @@
         "Family": {
           "Ref": "Name"
         },
-        "Cpu": "256",
-        "Memory": "512",
+        "Cpu": {
+          "Fn::If": [
+            "DomainServicesEnabled",
+            "1024",
+            "256"
+          ]
+        },
+        "Memory": {
+          "Fn::If": [
+            "DomainServicesEnabled",
+            "4096",
+            "512"
+          ]
+        },
         "RequiresCompatibilities": [
           "FARGATE"
         ],
@@ -283,6 +464,60 @@
               {
                 "Name": "RUST_LOG",
                 "Value": "info"
+              },
+              {
+                "Name": "COGNITO_ISSUER",
+                "Value": {
+                  "Ref": "CognitoIssuer"
+                }
+              },
+              {
+                "Name": "COGNITO_APP_CLIENT_ID",
+                "Value": {
+                  "Ref": "CognitoClientId"
+                }
+              },
+              {
+                "Fn::If": [
+                  "DomainServicesEnabled",
+                  {
+                    "Name": "CADASTRO_SERVICE_URL",
+                    "Value": "http://127.0.0.1:8001"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              },
+              {
+                "Fn::If": [
+                  "DomainServicesEnabled",
+                  {
+                    "Name": "SANEAMENTO_SERVICE_URL",
+                    "Value": "http://127.0.0.1:8002"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Name": "GATEWAY_USERS_CA_FILE",
+                    "Value": "/app/rds-ca-bundle.crt"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              },
+              {
+                "Name": "COGNITO_LOGIN_URL",
+                "Value": {
+                  "Ref": "CognitoLoginUrl"
+                }
               }
             ],
             "HealthCheck": {
@@ -308,7 +543,262 @@
                 },
                 "awslogs-stream-prefix": "gateway"
               }
-            }
+            },
+            "Secrets": [
+              {
+                "Fn::If": [
+                  "DomainServicesEnabled",
+                  {
+                    "Name": "INTERNAL_SERVICE_TOKEN",
+                    "ValueFrom": {
+                      "Fn::Sub": "${RuntimeSecretArn}:INTERNAL_SERVICE_TOKEN::"
+                    }
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Name": "GATEWAY_USERS_DATABASE_URL",
+                    "ValueFrom": {
+                      "Fn::Sub": "${UserDatabaseSecretArn}:url::"
+                    }
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Fn::If": [
+              "DomainServicesEnabled",
+              {
+                "Name": "cadastro",
+                "Image": {
+                  "Fn::Sub": "${CadastroRepository.RepositoryUri}@${CadastroImageDigest}"
+                },
+                "Essential": true,
+                "User": "10001:10001",
+                "Environment": [
+                  {
+                    "Name": "CADASTRO_BIND_ADDR",
+                    "Value": "127.0.0.1:8001"
+                  },
+                  {
+                    "Name": "CADASTRO_STORAGE_URI",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/cadastro/state.zip"
+                    }
+                  },
+                  {
+                    "Name": "CADASTRO_LLM_MODEL_CLASSIFICA",
+                    "Value": "claude-sonnet-5-5"
+                  },
+                  {
+                    "Name": "CADASTRO_LLM_MODEL_EXTRAI",
+                    "Value": "claude-sonnet-5-5"
+                  },
+                  {
+                    "Name": "CADASTRO_WORKER_INTERVALO_S",
+                    "Value": "5"
+                  },
+                  {
+                    "Name": "CADASTRO_VIGENTE_URI",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/vigente/vigente.json"
+                    }
+                  },
+                  {
+                    "Name": "CADASTRO_PUBLICACAO_PREFIXO",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros"
+                    }
+                  }
+                ],
+                "Secrets": [
+                  {
+                    "Name": "ANTHROPIC_API_KEY",
+                    "ValueFrom": {
+                      "Fn::Sub": "${RuntimeSecretArn}:ANTHROPIC_API_KEY::"
+                    }
+                  },
+                  {
+                    "Name": "INTERNAL_SERVICE_TOKEN",
+                    "ValueFrom": {
+                      "Fn::Sub": "${RuntimeSecretArn}:INTERNAL_SERVICE_TOKEN::"
+                    }
+                  }
+                ],
+                "HealthCheck": {
+                  "Command": [
+                    "CMD",
+                    "/app/.venv/bin/python",
+                    "-c",
+                    "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8001/health\",timeout=3)"
+                  ],
+                  "Interval": 30,
+                  "Timeout": 5,
+                  "Retries": 3,
+                  "StartPeriod": 60
+                },
+                "LogConfiguration": {
+                  "LogDriver": "awslogs",
+                  "Options": {
+                    "awslogs-group": {
+                      "Ref": "LogGroup"
+                    },
+                    "awslogs-region": {
+                      "Ref": "AWS::Region"
+                    },
+                    "awslogs-stream-prefix": "cadastro"
+                  }
+                }
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
+          },
+          {
+            "Fn::If": [
+              "DomainServicesEnabled",
+              {
+                "Name": "saneamento",
+                "Image": {
+                  "Fn::Sub": "${SaneamentoRepository.RepositoryUri}@${SaneamentoImageDigest}"
+                },
+                "Essential": true,
+                "User": "10001:10001",
+                "Environment": [
+                  {
+                    "Name": "SANEAMENTO_API_HOST",
+                    "Value": "127.0.0.1"
+                  },
+                  {
+                    "Name": "SANEAMENTO_API_PORTA",
+                    "Value": "8002"
+                  },
+                  {
+                    "Name": "SANEAMENTO_PROVEDOR",
+                    "Value": "claude"
+                  },
+                  {
+                    "Name": "CLAUDE_MODEL",
+                    "Value": "claude-sonnet-5-5"
+                  },
+                  {
+                    "Name": "AWS_DEFAULT_REGION",
+                    "Value": {
+                      "Ref": "AWS::Region"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_MAX_EXECUCOES",
+                    "Value": "1"
+                  },
+                  {
+                    "Name": "SANEAMENTO_UPLOADS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/uploads"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_SAIDA",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/execucoes"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_AUDITORIA",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/agent_logs"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_PREFIXOS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_originais,s3://${FilesBucketName}/uploads,s3://${FilesBucketName}/arquivos_sanitizados/execucoes,s3://${FilesBucketName}/arquivos_sanitizados/vigente,s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros,s3://${FilesBucketName}/agent_logs"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_ORIGINAIS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_originais"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_VIGENTE",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/vigente"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_NOVOS_CADASTROS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_ENVIO_ARQUIVOS",
+                    "Value": "0"
+                  }
+                ],
+                "Secrets": [
+                  {
+                    "Name": "ANTHROPIC_API_KEY",
+                    "ValueFrom": {
+                      "Fn::Sub": "${RuntimeSecretArn}:ANTHROPIC_API_KEY::"
+                    }
+                  },
+                  {
+                    "Name": "INTERNAL_SERVICE_TOKEN",
+                    "ValueFrom": {
+                      "Fn::Sub": "${RuntimeSecretArn}:INTERNAL_SERVICE_TOKEN::"
+                    }
+                  }
+                ],
+                "HealthCheck": {
+                  "Command": [
+                    "CMD",
+                    "/app/.venv/bin/python",
+                    "-c",
+                    "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8002/health\",timeout=3)"
+                  ],
+                  "Interval": 30,
+                  "Timeout": 5,
+                  "Retries": 3,
+                  "StartPeriod": 60
+                },
+                "LogConfiguration": {
+                  "LogDriver": "awslogs",
+                  "Options": {
+                    "awslogs-group": {
+                      "Ref": "LogGroup"
+                    },
+                    "awslogs-region": {
+                      "Ref": "AWS::Region"
+                    },
+                    "awslogs-stream-prefix": "saneamento"
+                  }
+                },
+                "Command": [
+                  "/app/.venv/bin/saneamento-api",
+                  "--host",
+                  "127.0.0.1",
+                  "--porta",
+                  "8002"
+                ]
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
           }
         ],
         "Tags": [
@@ -322,7 +812,21 @@
               "Ref": "Name"
             }
           }
-        ]
+        ],
+        "TaskRoleArn": {
+          "Fn::If": [
+            "DomainServicesEnabled",
+            {
+              "Fn::GetAtt": [
+                "ApplicationRole",
+                "Arn"
+              ]
+            },
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        }
       }
     },
     "Service": {
@@ -355,6 +859,17 @@
             "SecurityGroups": [
               {
                 "Ref": "GatewaySecurityGroup"
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Ref": "UserDatabaseClientSecurityGroupId"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
               }
             ],
             "Subnets": {
@@ -375,7 +890,250 @@
               "Ref": "Name"
             }
           }
+        ],
+        "ServiceRegistries": {
+          "Fn::If": [
+            "PrivateRoutingEnabled",
+            [
+              {
+                "RegistryArn": {
+                  "Fn::GetAtt": [
+                    "GatewayDiscovery",
+                    "Arn"
+                  ]
+                }
+              }
+            ],
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        }
+      }
+    },
+    "CadastroRepository": {
+      "Type": "AWS::ECR::Repository",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "RepositoryName": {
+          "Fn::Sub": "${Name}-cadastro"
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true
+        },
+        "EncryptionConfiguration": {
+          "EncryptionType": "AES256"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DogMode"
+          },
+          {
+            "Key": "Environment",
+            "Value": {
+              "Ref": "Name"
+            }
+          }
         ]
+      }
+    },
+    "SaneamentoRepository": {
+      "Type": "AWS::ECR::Repository",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "RepositoryName": {
+          "Fn::Sub": "${Name}-saneamento"
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true
+        },
+        "EncryptionConfiguration": {
+          "EncryptionType": "AES256"
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DogMode"
+          },
+          {
+            "Key": "Environment",
+            "Value": {
+              "Ref": "Name"
+            }
+          }
+        ]
+      }
+    },
+    "ApplicationRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "ProjectFilesOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:ListBucket",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}"
+                  },
+                  "Condition": {
+                    "StringLike": {
+                      "s3:prefix": [
+                        "arquivos_originais/*",
+                        "arquivos_sanitizados/*",
+                        "agent_logs/*",
+                        "uploads/*"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:GetObjectVersion"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/arquivos_originais/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/arquivos_sanitizados/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/agent_logs/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/uploads/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/arquivos_sanitizados/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/agent_logs/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/uploads/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": [
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:DeleteObjectVersion"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${FilesBucketName}/arquivos_originais/*"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DogMode"
+          },
+          {
+            "Key": "Environment",
+            "Value": {
+              "Ref": "Name"
+            }
+          }
+        ]
+      },
+      "Condition": "DomainServicesEnabled"
+    },
+    "PrivateNamespace": {
+      "Type": "AWS::ServiceDiscovery::PrivateDnsNamespace",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${Name}.internal"
+        },
+        "Vpc": {
+          "Ref": "VpcId"
+        },
+        "Description": "Private DNS for the DogMode backend task."
+      }
+    },
+    "GatewayDiscovery": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "Name": "gateway",
+        "DnsConfig": {
+          "NamespaceId": {
+            "Ref": "PrivateNamespace"
+          },
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ],
+          "RoutingPolicy": "MULTIVALUE"
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "FrontendGatewayIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "GroupId": {
+          "Ref": "GatewaySecurityGroup"
+        },
+        "SourceSecurityGroupId": {
+          "Ref": "FrontendSecurityGroupId"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 8080,
+        "ToPort": 8080,
+        "Description": "Private gateway calls from the existing frontend task group."
       }
     }
   },
@@ -412,6 +1170,297 @@
       "Value": {
         "Ref": "TaskDefinition"
       }
+    },
+    "CadastroRepositoryUri": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CadastroRepository",
+          "RepositoryUri"
+        ]
+      }
+    },
+    "SaneamentoRepositoryUri": {
+      "Value": {
+        "Fn::GetAtt": [
+          "SaneamentoRepository",
+          "RepositoryUri"
+        ]
+      }
+    },
+    "PrivateGatewayUrl": {
+      "Condition": "PrivateRoutingEnabled",
+      "Value": {
+        "Fn::Sub": "http://gateway.${Name}.internal:8080"
+      }
+    }
+  },
+  "Rules": {
+    "CompleteAuthenticationConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoIssuer"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoClientId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Provide every authentication parameter or leave all empty."
+        }
+      ]
+    },
+    "CompleteDomainConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CadastroImageDigest"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "SaneamentoImageDigest"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "GatewayImageDigest"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CadastroImageDigest"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "SaneamentoImageDigest"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "FilesBucketName"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "RuntimeSecretArn"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Enable both domain services together with gateway image, seeded files bucket and runtime secret."
+        },
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CadastroImageDigest"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::Not": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "FrontendSecurityGroupId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Integrated rollout requires the private frontend gateway route."
+        }
+      ]
+    },
+    "CompleteUserDatabaseConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseSecretArn"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseClientSecurityGroupId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "UserDatabaseSecretArn"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "UserDatabaseClientSecurityGroupId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Supply scoped user database secret and network group together."
+        },
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CadastroImageDigest"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::Not": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseSecretArn"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Integrated domain rollout requires the authenticated user database."
+        }
+      ]
     }
   }
 }

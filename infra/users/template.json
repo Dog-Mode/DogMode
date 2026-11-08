@@ -1,0 +1,255 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Scoped application-user credentials and one-off migration task for the retained private RDS instance.",
+  "Parameters": {
+    "Name": {
+      "Type": "String",
+      "Default": "dogmode-dev-users",
+      "AllowedPattern": "[a-z][a-z0-9-]{2,39}"
+    },
+    "DatabaseEndpoint": {
+      "Type": "String",
+      "AllowedPattern": "[a-zA-Z0-9.-]+"
+    },
+    "MasterSecretArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+"
+    },
+    "BootstrapRepositoryUri": {
+      "Type": "String",
+      "AllowedPattern": "[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/[a-z0-9-]+"
+    },
+    "BootstrapImageDigest": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$"
+    }
+  },
+  "Conditions": {
+    "HasImage": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "BootstrapImageDigest"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "ApplicationSecret": {
+      "Type": "AWS::SecretsManager::Secret",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${Name}/application"
+        },
+        "Description": "Scoped gateway application-user PostgreSQL credentials.",
+        "GenerateSecretString": {
+          "SecretStringTemplate": {
+            "Fn::Sub": "{\"username\":\"gateway_app\",\"dbname\":\"dogmode_users\",\"host\":\"${DatabaseEndpoint}\",\"port\":5432}"
+          },
+          "GenerateStringKey": "password",
+          "PasswordLength": 40,
+          "ExcludePunctuation": true
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DogMode"
+          }
+        ]
+      }
+    },
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/ecs/${Name}"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "ExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "UserBootstrapOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:GetAuthorizationToken",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchGetImage",
+                    "ecr:GetDownloadUrlForLayer",
+                    "ecr:BatchCheckLayerAvailability"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/dogmode-dev-data-bootstrap"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "secretsmanager:GetSecretValue",
+                  "Resource": [
+                    {
+                      "Ref": "MasterSecretArn"
+                    },
+                    {
+                      "Ref": "ApplicationSecret"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/${Name}:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "BootstrapTask": {
+      "Type": "AWS::ECS::TaskDefinition",
+      "Condition": "HasImage",
+      "Properties": {
+        "Family": {
+          "Ref": "Name"
+        },
+        "Cpu": "256",
+        "Memory": "512",
+        "NetworkMode": "awsvpc",
+        "RequiresCompatibilities": [
+          "FARGATE"
+        ],
+        "ExecutionRoleArn": {
+          "Fn::GetAtt": [
+            "ExecutionRole",
+            "Arn"
+          ]
+        },
+        "RuntimePlatform": {
+          "CpuArchitecture": "X86_64",
+          "OperatingSystemFamily": "LINUX"
+        },
+        "ContainerDefinitions": [
+          {
+            "Name": "bootstrap",
+            "Image": {
+              "Fn::Sub": "${BootstrapRepositoryUri}@${BootstrapImageDigest}"
+            },
+            "Essential": true,
+            "ReadonlyRootFilesystem": true,
+            "User": "70:70",
+            "Environment": [
+              {
+                "Name": "PGHOST",
+                "Value": {
+                  "Ref": "DatabaseEndpoint"
+                }
+              },
+              {
+                "Name": "PGPORT",
+                "Value": "5432"
+              }
+            ],
+            "Secrets": [
+              {
+                "Name": "PGUSER",
+                "ValueFrom": {
+                  "Fn::Sub": "${MasterSecretArn}:username::"
+                }
+              },
+              {
+                "Name": "PGPASSWORD",
+                "ValueFrom": {
+                  "Fn::Sub": "${MasterSecretArn}:password::"
+                }
+              },
+              {
+                "Name": "USER_DB_PASSWORD",
+                "ValueFrom": {
+                  "Fn::Sub": "${ApplicationSecret}:password::"
+                }
+              }
+            ],
+            "LogConfiguration": {
+              "LogDriver": "awslogs",
+              "Options": {
+                "awslogs-group": {
+                  "Ref": "Logs"
+                },
+                "awslogs-region": {
+                  "Ref": "AWS::Region"
+                },
+                "awslogs-stream-prefix": "bootstrap"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ApplicationSecretArn": {
+      "Value": {
+        "Ref": "ApplicationSecret"
+      }
+    },
+    "BootstrapTaskDefinitionArn": {
+      "Condition": "HasImage",
+      "Value": {
+        "Ref": "BootstrapTask"
+      }
+    },
+    "BootstrapLogGroup": {
+      "Value": {
+        "Ref": "Logs"
+      }
+    }
+  }
+}

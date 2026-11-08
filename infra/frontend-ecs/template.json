@@ -1,0 +1,758 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Next.js frontend container hosting and scoped GitHub delivery in the existing ECS cluster.",
+  "Parameters": {
+    "Name": {
+      "Type": "String",
+      "Default": "dogmode-dev-frontend",
+      "AllowedPattern": "[a-z][a-z0-9-]{2,39}"
+    },
+    "ClusterName": {
+      "Type": "String",
+      "AllowedPattern": "[a-zA-Z0-9_-]+"
+    },
+    "SubnetIds": {
+      "Type": "List<AWS::EC2::Subnet::Id>",
+      "Description": "Existing public default-VPC subnets in at least two availability zones."
+    },
+    "GitHubProviderArn": {
+      "Type": "String",
+      "AllowedPattern": "arn:aws(?:-[a-z]+)?:iam::[0-9]{12}:oidc-provider/token.actions.githubusercontent.com"
+    },
+    "GitHubSubjectPrefix": {
+      "Type": "String",
+      "AllowedPattern": "repo:[A-Za-z0-9_.-]+@[0-9]+/[A-Za-z0-9_.-]+@[0-9]+"
+    },
+    "BootstrapRef": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^refs/heads/feat/frontend_ci_cd$",
+      "Description": "Exact temporary ref for initial runner verification; remove before completion."
+    },
+    "FrontendImageDigest": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sha256:[a-f0-9]{64}$",
+      "Description": "Tested ECR digest. Empty provisions prerequisites without starting a frontend."
+    },
+    "CognitoIssuer": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Public Cognito user-pool issuer."
+    },
+    "CognitoClientId": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Public browser app client ID; no secret."
+    },
+    "CognitoLoginUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Cognito hosted login HTTPS origin."
+    },
+    "FrontendPublicUrl": {
+      "Type": "String",
+      "Default": "",
+      "Description": "Exact application origin without a trailing slash."
+    },
+    "GatewayUrl": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^http://gateway\\.[a-z][a-z0-9-]{2,39}\\.internal:8080$",
+      "Description": "Private gateway DNS output from the backend stack; empty retains explicit mock mode."
+    }
+  },
+  "Conditions": {
+    "HasImage": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "FrontendImageDigest"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "BootstrapEnabled": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "BootstrapRef"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "HasGateway": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "GatewayUrl"
+            },
+            ""
+          ]
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Repository": {
+      "Type": "AWS::ECR::Repository",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "RepositoryName": {
+          "Ref": "Name"
+        },
+        "ImageTagMutability": "IMMUTABLE",
+        "ImageScanningConfiguration": {
+          "ScanOnPush": true
+        },
+        "EncryptionConfiguration": {
+          "EncryptionType": "AES256"
+        }
+      }
+    },
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/ecs/${Name}"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "ExecutionRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs-tasks.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "PullFrontendAndWriteLogs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:GetAuthorizationToken",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:GetDownloadUrlForLayer",
+                    "ecr:BatchGetImage"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Repository",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/${Name}:log-stream:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "InfrastructureRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ecs.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"
+          }
+        ]
+      }
+    },
+    "DeployRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Federated": {
+                  "Ref": "GitHubProviderArn"
+                }
+              },
+              "Action": "sts:AssumeRoleWithWebIdentity",
+              "Condition": {
+                "StringEquals": {
+                  "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                  "token.actions.githubusercontent.com:sub": {
+                    "Fn::If": [
+                      "BootstrapEnabled",
+                      [
+                        {
+                          "Fn::Sub": "${GitHubSubjectPrefix}:ref:refs/heads/main"
+                        },
+                        {
+                          "Fn::Sub": "${GitHubSubjectPrefix}:ref:${BootstrapRef}"
+                        }
+                      ],
+                      {
+                        "Fn::Sub": "${GitHubSubjectPrefix}:ref:refs/heads/main"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "DeployFrontendOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:GetAuthorizationToken",
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:InitiateLayerUpload",
+                    "ecr:UploadLayerPart",
+                    "ecr:CompleteLayerUpload",
+                    "ecr:PutImage",
+                    "ecr:DescribeImages",
+                    "ecr:DescribeRepositories",
+                    "ecr:BatchGetImage",
+                    "ecr:GetDownloadUrlForLayer"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Repository",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:DescribeStackEvents",
+                    "cloudformation:GetTemplate",
+                    "cloudformation:CreateChangeSet",
+                    "cloudformation:DescribeChangeSet",
+                    "cloudformation:ExecuteChangeSet",
+                    "cloudformation:DeleteChangeSet"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/frontend-ci-*/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DescribeSubnets",
+                    "ec2:DescribeVpcs",
+                    "ecs:DescribeTaskDefinition"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": {
+                        "Ref": "AWS::Region"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:UpdateExpressGatewayService",
+                    "ecs:DescribeExpressGatewayService",
+                    "ecs:DescribeServices",
+                    "ecs:ListServiceDeployments"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${Name}"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:DescribeServiceDeployments",
+                    "ecs:DescribeServiceRevisions"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${Name}"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service-deployment/${ClusterName}/${Name}/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service-revision/${ClusterName}/${Name}/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ecs:RegisterTaskDefinition",
+                    "ecs:TagResource"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${ClusterName}-${Name}:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "iam:GetRole",
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "ExecutionRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "InfrastructureRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}-DeployRole-*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "iam:PassRole",
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "ExecutionRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "InfrastructureRole",
+                        "Arn"
+                      ]
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": [
+                        "ecs.amazonaws.com",
+                        "ecs-tasks.amazonaws.com"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "FrontendService": {
+      "Type": "AWS::ECS::ExpressGatewayService",
+      "Condition": "HasImage",
+      "Properties": {
+        "Cluster": {
+          "Ref": "ClusterName"
+        },
+        "ServiceName": {
+          "Ref": "Name"
+        },
+        "ExecutionRoleArn": {
+          "Fn::GetAtt": [
+            "ExecutionRole",
+            "Arn"
+          ]
+        },
+        "InfrastructureRoleArn": {
+          "Fn::GetAtt": [
+            "InfrastructureRole",
+            "Arn"
+          ]
+        },
+        "Cpu": "256",
+        "Memory": "1024",
+        "HealthCheckPath": "/health",
+        "NetworkConfiguration": {
+          "Subnets": {
+            "Ref": "SubnetIds"
+          }
+        },
+        "PrimaryContainer": {
+          "Image": {
+            "Fn::Sub": "${Repository.RepositoryUri}@${FrontendImageDigest}"
+          },
+          "ContainerPort": 3000,
+          "AwsLogsConfiguration": {
+            "LogGroup": {
+              "Ref": "Logs"
+            },
+            "LogStreamPrefix": "frontend"
+          },
+          "Environment": [
+            {
+              "Name": "FRONTEND_DATA_MODE",
+              "Value": {
+                "Fn::If": [
+                  "HasGateway",
+                  "api",
+                  "mock"
+                ]
+              }
+            },
+            {
+              "Name": "COGNITO_ISSUER",
+              "Value": {
+                "Ref": "CognitoIssuer"
+              }
+            },
+            {
+              "Name": "COGNITO_CLIENT_ID",
+              "Value": {
+                "Ref": "CognitoClientId"
+              }
+            },
+            {
+              "Name": "COGNITO_LOGIN_URL",
+              "Value": {
+                "Ref": "CognitoLoginUrl"
+              }
+            },
+            {
+              "Name": "FRONTEND_PUBLIC_URL",
+              "Value": {
+                "Ref": "FrontendPublicUrl"
+              }
+            },
+            {
+              "Name": "GATEWAY_URL",
+              "Value": {
+                "Ref": "GatewayUrl"
+              }
+            }
+          ]
+        },
+        "ScalingTarget": {
+          "MinTaskCount": 1,
+          "MaxTaskCount": 1,
+          "AutoScalingMetric": "AVERAGE_CPU",
+          "AutoScalingTargetValue": 60
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "DogMode"
+          },
+          {
+            "Key": "Component",
+            "Value": "frontend"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "RepositoryUri": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Repository",
+          "RepositoryUri"
+        ]
+      }
+    },
+    "DeployRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "DeployRole",
+          "Arn"
+        ]
+      }
+    },
+    "ExecutionRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "ExecutionRole",
+          "Arn"
+        ]
+      }
+    },
+    "InfrastructureRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "InfrastructureRole",
+          "Arn"
+        ]
+      }
+    },
+    "ClusterName": {
+      "Value": {
+        "Ref": "ClusterName"
+      }
+    },
+    "ServiceName": {
+      "Value": {
+        "Ref": "Name"
+      }
+    },
+    "ServiceArn": {
+      "Condition": "HasImage",
+      "Value": {
+        "Fn::GetAtt": [
+          "FrontendService",
+          "ServiceArn"
+        ]
+      }
+    },
+    "FrontendUrl": {
+      "Condition": "HasImage",
+      "Value": {
+        "Fn::GetAtt": [
+          "FrontendService",
+          "Endpoint"
+        ]
+      }
+    }
+  },
+  "Rules": {
+    "CompleteAuthenticationConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoIssuer"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoClientId"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "CognitoLoginUrl"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "FrontendPublicUrl"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoLoginUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "FrontendPublicUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Provide every authentication parameter or leave all empty."
+        }
+      ]
+    },
+    "GatewayRequiresAuthentication": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "GatewayUrl"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoLoginUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "FrontendPublicUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Private API mode requires the complete Cognito browser configuration."
+        }
+      ]
+    }
+  }
+}

@@ -49,8 +49,13 @@ dependency (`../services/cadastro-service`, needs the submodule checked out).
 git submodule update --init services/cadastro-service   # from the repo root, once
 uv sync
 uv run etl-materiais --input-dir <dir with the 3 xlsx>   # writes data/processed/materiais.sqlite
-uv run python scripts/verify_spec.py                       # 24 spec cases, exit 1 on failure
+uv run python scripts/verify_spec.py                       # 25 spec cases, exit 1 on failure
 ```
+
+Input accepts the original challenge filenames `01_base_materiais.xlsx`, `02_pedidos_cadastro.xlsx`
+and `03_padrao_cadastro_PDM.xlsx`, or the legacy names `base_materiais.xlsx`,
+`pedidos_cadastro.xlsx` and `padrao_cadastro.xlsx`. Providing both names for one workbook fails as
+ambiguous. Source filenames and hashes retain the actual input names; originals need no renaming.
 
 Input spreadsheets and outputs are gitignored (`data/`, `*.sqlite`). There is no test framework,
 linter or CI yet; `verify_spec.py` is the only automated check.

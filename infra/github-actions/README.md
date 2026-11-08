@@ -6,7 +6,7 @@ defines its AWS identity. Tasks: [parent #83](https://github.com/Dog-Mode/DogMod
 [gateway #6](https://github.com/Dog-Mode/gateway-service/issues/6).
 
 Flow: tested image → scoped GitHub OIDC credentials → ECR → guarded CloudFormation update → Fargate.
-PR checks have no AWS access. See the [editable diagram](../../docs/diagrams/gateway-ci-cd.drawio).
+PR checks have no AWS access. See the [editable diagram](../../docs/diagramas/gateway-ci-cd.drawio).
 
 ## Identity and permissions
 

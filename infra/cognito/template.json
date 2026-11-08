@@ -104,7 +104,7 @@
         "IdTokenValidity": 15,
         "RefreshTokenValidity": 1,
         "TokenValidityUnits": {"AccessToken": "minutes", "IdToken": "minutes", "RefreshToken": "days"},
-        "ReadAttributes": ["email", "email_verified"],
+        "ReadAttributes": ["email", "email_verified", "name"],
         "WriteAttributes": ["email"]
       }
     },
