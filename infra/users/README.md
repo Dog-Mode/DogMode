@@ -45,3 +45,18 @@ PostgreSQL17 with verified TLS. Only dogmode_users was created. Changing its own
 fail before password changes; the original runtime password remained usable. Scoped-role/TLS checks
 passed. These checks do not prove live RDS access. Cloud validation and actual task evidence are tracked
 on #78; no source PR/merge is implied by deploying an image.
+
+
+## Verified live bootstrap — 2026-11-08
+
+The reviewed prerequisites change set added exactly ApplicationSecret, ExecutionRole and Logs.
+A second reviewed update added only BootstrapTask. Both reached their complete states. The tested
+immutable image ran once in the existing cluster/subnets/client group; task exit0 and its log
+confirmed scoped application permissions and encrypted access to the retained RDS instance.
+The registry initially contains zero users; the real Cognito/gateway insertion remains to verify
+after the gateway deployment. Runtime URL was added to the application secret without changing
+the generated password. Secret values and account-specific task/version outputs stay outside source.
+
+RDS remains private. No existing RDS, subnet or security group resource was modified or replaced.
+The bootstrap task has stopped; the secret/logs/task definition and execution role are retained
+for explicit future migrations. A new role is not an application-wide permission grant.
