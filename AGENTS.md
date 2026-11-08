@@ -363,11 +363,12 @@ a instância RDS foi mantida para futuros dados de usuários, e os bancos `pdm`/
 na tarefa #80. O código dos serviços ainda precisa ser adaptado a essa decisão. O Compose local
 continua independente da AWS e mantém sua configuração atual.
 
-**CI/CD do gateway (em andamento):** o workflow fica em um único arquivo
+**CI/CD do gateway (verificado, entrega nos repositórios pendente):** o workflow fica em um único arquivo
 `.github/workflows/ci-cd.yaml` no serviço, sem helpers Python/Bash. A identidade AWS usa OIDC e
 permissões limitadas ao gateway; configuração, verificação inicial e limites em
 [`infra/github-actions/README.md`](infra/github-actions/README.md). Tarefas #83 e gateway#6;
-o primeiro teste remoto ainda está pendente, portanto a entrega não está concluída.
+o teste remoto passou com OIDC, ECR e rollout saudável no Fargate. O acesso temporário da branch
+foi removido; apenas `main` é confiável. Os PRs e o ponteiro do pai aguardam a entrega do serviço.
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|

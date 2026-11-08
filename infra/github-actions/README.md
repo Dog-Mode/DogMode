@@ -69,11 +69,21 @@ Removing the GitHub role prevents future deployments and does not stop the runni
 
 ## Verification status
 
-The identity stack is CREATE_COMPLETE with main-only immutable-subject trust. CloudFormation template
-validation, YAML/inline syntax, unsafe-change-set rejection, parameter preservation and the actual
-workflow's production-container check passed locally. The existing Cargo suite passed 16 tests.
+The identity and gateway stacks are UPDATE_COMPLETE. The real
+[GitHub workflow run](https://github.com/Dog-Mode/gateway-service/actions/runs/42434417423) passed:
+16 Cargo tests, production-image smoke, OIDC authentication, immutable ECR publication, image-only
+CloudFormation update and stable ECS/digest verification. One task is HEALTHY, and the old revision
+is INACTIVE after successful cleanup. The initial missing-parameter-read permission caused a
+verified rollback; the failed deployment job was retried after correcting IAM permissions.
 
-The first real GitHub runner/OIDC deployment is still pending the test-branch push; neither issue is
-complete and no PR is ready yet. The diagram is XML/reference validated, without a rendered preview.
+Live trust is main-only again, BootstrapRef is empty and GATEWAY_BOOTSTRAP_REF is absent. IAM checks
+allowed gateway registration/updates and forwarded cleanup, while denying unrelated resources,
+direct deregistration, other-region access and data/secrets access. Other gateway parameters/outputs
+and all unrelated stack configuration matched the preflight snapshot.
+
+CloudFormation validation, YAML/inline syntax, unsafe-change-set fixtures, parameter preservation,
+image guards, mirrored specs and whitespace checks passed. The diagram is XML/reference validated,
+without a rendered preview. Source delivery remains pending; both issues stay In Progress until
+their requested PRs are merged. The parent gitlink must wait for the service merge.
 Running Fargate and retained ECR/artifact storage continue consuming compute/storage; this pipeline
 does not add application monitoring, stable HTTPS ingress or production availability guarantees.
