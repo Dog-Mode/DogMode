@@ -236,6 +236,7 @@
                     "ecr:CompleteLayerUpload",
                     "ecr:PutImage",
                     "ecr:DescribeImages",
+                    "ecr:DescribeRepositories",
                     "ecr:BatchGetImage",
                     "ecr:GetDownloadUrlForLayer"
                   ],
