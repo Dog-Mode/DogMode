@@ -353,8 +353,8 @@ pendentes. Cada serviço também deve subir sozinho, configurado por variáveis 
 no cluster/VPC existentes em `us-east-1`, com HTTPS gerenciado e uma task em estado estável.
 O bootstrap público serve a aplicação real em modo mock, sem login ou gateway configurado;
 infraestrutura, custos e limites em [`infra/frontend-ecs/README.md`](infra/frontend-ecs/README.md).
-O CI/CD em um único YAML está em preparação nas tarefas #88 e frontend#12; o teste remoto do novo
-deploy ainda está pendente. F7 e #78 continuam responsáveis pela autenticação e integração.
+O CI/CD em um único YAML está nas tarefas #88 e frontend#12; o teste remoto do novo deploy passou
+com OIDC, ECR, rollout e HTTPS verificados. F7 e #78 continuam responsáveis pela autenticação e integração.
 
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,

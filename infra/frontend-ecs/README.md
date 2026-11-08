@@ -81,10 +81,16 @@ Template validation and local resource/policy invariants passed. The unchanged a
 Next.js 16.4.5; after adopting the merged batch screen, typecheck, lint and 106 unit tests passed
 in Docker. Production npm audit had zero
 findings; installation reported eight moderate development-dependency findings. No versions changed.
-Non-root health/mock/registration/fail-closed checks passed. Browser checks remain in existing CI;
+Non-root health/mock/registration/fail-closed checks passed. Browser checks passed in GitHub CI;
 no local browser was installed. The reviewed five-resource prerequisites CREATE and FrontendService-only
 UPDATE completed. Public HTTPS verified health, mock configuration, the registration page and gateway
-503. The first real updated GitHub workflow run remains pending.
+503. GitHub [run 42474859680](https://github.com/Dog-Mode/frontend/actions/runs/42474859680)
+passed verification, browser tests, the image job and actual OIDC/ECR/CloudFormation deployment.
+The deployed source is `52454e35468f32b599d15580644c1aa43f760d14`. Initial attempts rolled back
+safely before adding scoped reads for CloudFormation's role and repository attributes; the final
+attempt verified one healthy task, the expected digest and public HTTPS behavior.
+The temporary setup branch trust and GitHub variable were removed afterward; exact repository/main
+trust is verified. Gateway and frontend each have one running task and no pending tasks.
 
 Charges include Fargate/public addresses, managed ALB, logs/metrics, data transfer, retained ECR and
 GitHub artifacts. Express Mode itself has no extra service fee. No fixed monthly price, free-tier
