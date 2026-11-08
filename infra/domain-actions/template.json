@@ -211,6 +211,21 @@
                       "Ref": "TaskRoleArn"
                     }
                   ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:DescribeRepositories",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-gateway"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-cadastro"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-saneamento"
+                    }
+                  ]
                 }
               ]
             }
@@ -398,6 +413,21 @@
                     },
                     {
                       "Ref": "TaskRoleArn"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:DescribeRepositories",
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-gateway"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-cadastro"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${BackendStackName}-saneamento"
                     }
                   ]
                 }
