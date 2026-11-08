@@ -54,6 +54,12 @@
       "Type": "String",
       "Default": "",
       "Description": "Exact application origin without a trailing slash."
+    },
+    "GatewayUrl": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^http://gateway\\.[a-z][a-z0-9-]{2,39}\\.internal:8080$",
+      "Description": "Private gateway DNS output from the backend stack; empty retains explicit mock mode."
     }
   },
   "Conditions": {
@@ -75,6 +81,18 @@
           "Fn::Equals": [
             {
               "Ref": "BootstrapRef"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "HasGateway": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "GatewayUrl"
             },
             ""
           ]
@@ -125,10 +143,14 @@
               "Action": "sts:AssumeRole",
               "Condition": {
                 "StringEquals": {
-                  "aws:SourceAccount": { "Ref": "AWS::AccountId" }
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
                 },
                 "ArnLike": {
-                  "aws:SourceArn": { "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*" }
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*"
+                  }
                 }
               }
             }
@@ -347,9 +369,21 @@
                   "Effect": "Allow",
                   "Action": "iam:GetRole",
                   "Resource": [
-                    { "Fn::GetAtt": ["ExecutionRole", "Arn"] },
-                    { "Fn::GetAtt": ["InfrastructureRole", "Arn"] },
-                    { "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}-DeployRole-*" }
+                    {
+                      "Fn::GetAtt": [
+                        "ExecutionRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "InfrastructureRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}-DeployRole-*"
+                    }
                   ]
                 },
                 {
@@ -428,7 +462,13 @@
           "Environment": [
             {
               "Name": "FRONTEND_DATA_MODE",
-              "Value": "mock"
+              "Value": {
+                "Fn::If": [
+                  "HasGateway",
+                  "api",
+                  "mock"
+                ]
+              }
             },
             {
               "Name": "COGNITO_ISSUER",
@@ -452,6 +492,12 @@
               "Name": "FRONTEND_PUBLIC_URL",
               "Value": {
                 "Ref": "FrontendPublicUrl"
+              }
+            },
+            {
+              "Name": "GATEWAY_URL",
+              "Value": {
+                "Ref": "GatewayUrl"
               }
             }
           ]
@@ -634,6 +680,77 @@
             ]
           },
           "AssertDescription": "Provide every authentication parameter or leave all empty."
+        }
+      ]
+    },
+    "GatewayRequiresAuthentication": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "GatewayUrl"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoIssuer"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoClientId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "CognitoLoginUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "FrontendPublicUrl"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Private API mode requires the complete Cognito browser configuration."
         }
       ]
     }

@@ -72,6 +72,12 @@
       "Default": "",
       "AllowedPattern": "^$|^sg-[a-f0-9]+$",
       "Description": "Existing database-client security group with scoped PostgreSQL egress."
+    },
+    "FrontendSecurityGroupId": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sg-[a-f0-9]+$",
+      "Description": "Existing frontend task group permitted to reach the private gateway."
     }
   },
   "Conditions": {
@@ -121,6 +127,18 @@
           "Fn::Equals": [
             {
               "Ref": "UserDatabaseSecretArn"
+            },
+            ""
+          ]
+        }
+      ]
+    },
+    "PrivateRoutingEnabled": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "FrontendSecurityGroupId"
             },
             ""
           ]
@@ -827,7 +845,25 @@
               "Ref": "Name"
             }
           }
-        ]
+        ],
+        "ServiceRegistries": {
+          "Fn::If": [
+            "PrivateRoutingEnabled",
+            [
+              {
+                "RegistryArn": {
+                  "Fn::GetAtt": [
+                    "GatewayDiscovery",
+                    "Arn"
+                  ]
+                }
+              }
+            ],
+            {
+              "Ref": "AWS::NoValue"
+            }
+          ]
+        }
       }
     },
     "CadastroRepository": {
@@ -1003,6 +1039,57 @@
         ]
       },
       "Condition": "DomainServicesEnabled"
+    },
+    "PrivateNamespace": {
+      "Type": "AWS::ServiceDiscovery::PrivateDnsNamespace",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "${Name}.internal"
+        },
+        "Vpc": {
+          "Ref": "VpcId"
+        },
+        "Description": "Private DNS for the DogMode backend task."
+      }
+    },
+    "GatewayDiscovery": {
+      "Type": "AWS::ServiceDiscovery::Service",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "Name": "gateway",
+        "DnsConfig": {
+          "NamespaceId": {
+            "Ref": "PrivateNamespace"
+          },
+          "DnsRecords": [
+            {
+              "Type": "A",
+              "TTL": 10
+            }
+          ],
+          "RoutingPolicy": "MULTIVALUE"
+        },
+        "HealthCheckCustomConfig": {
+          "FailureThreshold": 1
+        }
+      }
+    },
+    "FrontendGatewayIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Condition": "PrivateRoutingEnabled",
+      "Properties": {
+        "GroupId": {
+          "Ref": "GatewaySecurityGroup"
+        },
+        "SourceSecurityGroupId": {
+          "Ref": "FrontendSecurityGroupId"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 8080,
+        "ToPort": 8080,
+        "Description": "Private gateway calls from the existing frontend task group."
+      }
     }
   },
   "Outputs": {
@@ -1053,6 +1140,12 @@
           "SaneamentoRepository",
           "RepositoryUri"
         ]
+      }
+    },
+    "PrivateGatewayUrl": {
+      "Condition": "PrivateRoutingEnabled",
+      "Value": {
+        "Fn::Sub": "http://gateway.${Name}.internal:8080"
       }
     }
   },
@@ -1208,6 +1301,33 @@
             ]
           },
           "AssertDescription": "Enable both domain services together with gateway image, seeded files bucket and runtime secret."
+        },
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CadastroImageDigest"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::Not": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "FrontendSecurityGroupId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Integrated rollout requires the private frontend gateway route."
         }
       ]
     },

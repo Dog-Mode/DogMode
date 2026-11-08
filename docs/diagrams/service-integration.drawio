@@ -22,7 +22,7 @@
         <mxCell id="browser-frontend" value="Same-origin requests" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="browser" target="frontend">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="frontend-gateway" value="Bearer access token" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="frontend" target="gateway">
+        <mxCell id="frontend-gateway" value="Bearer access token | private gateway DNS" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="frontend" target="gateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="gateway-cadastro" value="Internal token + verified identity" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="gateway" target="cadastro">
@@ -50,6 +50,12 @@
           <mxGeometry x="500" y="420" width="240" height="100" as="geometry" />
         </mxCell>
         <mxCell id="gateway-users" value="Verified identity upsert | TLS" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="gateway" target="user-rds">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="private-dns" value="Private Cloud Map DNS | existing VPC | ECS healthy task addresses" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="260" y="40" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-dns" value="Private resolution" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;" edge="1" parent="1" source="frontend" target="private-dns">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

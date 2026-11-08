@@ -134,3 +134,12 @@ at 0.25 CPU/1 GiB before publication. After deployment, a temporary Cognito iden
 login, reload, refresh, logout/revocation and invalid callback rejection; identity and test credentials
 were removed. No source push, PR or merge was performed by this deployment. Backend domain calls
 remain explicitly unavailable (503) until #78; this release enables public authentication.
+
+
+## Connected API runtime
+
+The optional `GatewayUrl` takes the backend's private gateway DNS output and switches
+FRONTEND_DATA_MODE to api. Empty keeps explicit mock bootstrap. Complete Cognito browser settings
+are required in connected mode. Normal image workflows preserve this parameter and verify the
+selected mode, frontend health and anonymous401 from the gateway. Application task role still
+receives no S3/RDS access: only the gateway handles backend identity and domain routing.

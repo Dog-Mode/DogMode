@@ -167,3 +167,17 @@ change identities, create schema or manage roles. Credential rotation must updat
 together via an explicit bootstrap run, not an automatic app startup. Completed user data is retained.
 Verify local TLS bootstrap and re-run idempotence, then actual private RDS task exit/logs and scoped
 role/TLS checks; finally prove real signed Cognito principal persistence through gateway.
+
+
+### Private browser gateway route (REQ-2/REQ-6)
+Reuse the existing default VPC, verified enabled DNS, backend service and frontend task group.
+Private Cloud Map namespace `${Name}.internal` registers gateway A records from ECS awsvpc tasks;
+TTL10s and ECS custom health. Private gateway8080 ingress references only the existing frontend
+security group. Domain containers remain loopback8001/8002. Existing operator/32 health stays.
+Frontend GatewayUrl selects explicit API mode; empty retains explicit mock bootstrap. Require full
+Cognito config when enabling API mode. Image workflows preserve runtime parameters.
+Plan checks: public ENI addresses must not enter the browser; unhealthy/rolling tasks are discovered
+by ECS-managed DNS; no new VPC/ALB or alteration of the managed frontend SG. DNS failover can
+briefly fail requests; show retryable errors without substituting mock data. Config lookup failure
+is an error with retry, never implicit mock mode. Verify security-group source/ports, actual private
+resolution, HTTPS frontend -> gateway -> both services, anonymous/group rejection and RDS user row.

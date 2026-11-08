@@ -172,3 +172,14 @@ run the retired dual-database bootstrap. Never pass the master secret as the run
 The shared task network gets the existing client group's scoped PostgreSQL egress; RDS remains
 private with ingress from that group only. Actual bootstrap/least-privilege/live-flow checks are
 still required before applying this prepared template.
+
+
+## Private frontend route
+
+`FrontendSecurityGroupId` enables a private Cloud Map namespace in the existing VPC and an ECS
+gateway A record, TTL10s, using container health. Gateway ingress8080 permits that existing frontend
+group, while domain ports stay on loopback. VPC DNS support/hostnames must already be enabled.
+`PrivateGatewayUrl` is passed to the frontend GatewayUrl parameter; the browser continues to use
+HTTPS on the frontend origin. Frontend managed security groups are referenced, not adopted/modified.
+Private DNS/hosted-zone lookup fees apply. DNS/keep-alive during rolling updates can briefly fail a
+request; clients show a retryable error, never substitute mock data. No backend ALB or new VPC.

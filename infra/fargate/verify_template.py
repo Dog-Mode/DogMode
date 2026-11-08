@@ -57,6 +57,12 @@ def main():
     groups = resources['Service']['Properties']['NetworkConfiguration']['AwsvpcConfiguration']['SecurityGroups']
     assert groups[-1]['Fn::If'][1] == {'Ref': 'UserDatabaseClientSecurityGroupId'}
     assert 'CompleteUserDatabaseConfiguration' in template['Rules']
+    assert resources['PrivateNamespace']['Properties']['Vpc'] == {'Ref': 'VpcId'}
+    private_ingress = resources['FrontendGatewayIngress']['Properties']
+    assert private_ingress['SourceSecurityGroupId'] == {'Ref': 'FrontendSecurityGroupId'}
+    assert private_ingress['FromPort'] == private_ingress['ToPort'] == 8080
+    assert 'CidrIp' not in private_ingress
+    assert resources['GatewayDiscovery']['Properties']['DnsConfig']['DnsRecords'] == [{'Type': 'A', 'TTL': 10}]
     assert resources['Service']['Properties']['DesiredCount'] == 1
     print('PASS bootstrap, loopback domain ports, Sonnet settings, secret isolation and scoped S3 writes')
 
