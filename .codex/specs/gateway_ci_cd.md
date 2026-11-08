@@ -22,6 +22,8 @@ image and update the existing Fargate stack. Other services and frontend deploym
   registration require resource wildcards; all supported ECR/stack/ECS/PassRole resources are scoped.
 - REQ-7: Test account/plan/image guards offline, existing Cargo tests, the actual production image,
   and a real runner/OIDC/ECR/Fargate rollout before completion. Document rollback, costs and limits.
+- REQ-8: Keep the pipeline in one `.github/workflows/ci-cd.yaml` file using maintained actions and
+  concise native commands. No separate Python or Bash CI/CD helpers.
 
 ## Interface
 Parent `infra/github-actions/template.json` owns the provider/role; inputs are the verified immutable

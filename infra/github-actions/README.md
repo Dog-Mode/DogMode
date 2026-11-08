@@ -1,0 +1,71 @@
+# Gateway deployment identity
+
+This stack grants GitHub Actions short-lived access to deploy the existing gateway in `us-east-1`.
+The pipeline lives entirely in gateway-service's `.github/workflows/ci-cd.yaml`; this directory only
+defines its AWS identity. Tasks: [parent #83](https://github.com/Dog-Mode/DogMode/issues/83) and
+[gateway #6](https://github.com/Dog-Mode/gateway-service/issues/6).
+
+Flow: tested image → scoped GitHub OIDC credentials → ECR → guarded CloudFormation update → Fargate.
+PR checks have no AWS access. See the [editable diagram](../../docs/diagrams/gateway-ci-cd.drawio).
+
+## Identity and permissions
+
+`template.json` creates a GitHub OIDC provider and a deployment role. Trust requires the exact
+`sts.amazonaws.com` audience and immutable repository subject plus `refs/heads/main`. Obtain the
+actual prefix from `gh api repos/Dog-Mode/gateway-service/actions/oidc/customization/sub`; legacy
+name-only subject examples do not match this repository. Never retrieve or print an OIDC token.
+
+The role can push only to the existing gateway ECR repository and operate only the existing gateway
+stack, its `gateway-ci-*` change sets, task-definition family and ECS service. PassRole is limited to
+the existing ECS execution role and `ecs-tasks.amazonaws.com`. ECR authorization and task-definition
+registration require resource wildcards. Registration does not grant permission to run other services.
+There is no data, Secrets Manager, Cognito, networking or frontend access.
+
+The OIDC provider is retained on deletion/replacement because other repositories may later share it.
+The role is managed by this stack. It does not create an ECS CloudFormation service role or AWS keys.
+
+## Setup and updates
+
+1. Verify the AWS profile/account and region against the team's corrected account before any mutation.
+   Describe the existing gateway stack and its current task definition to obtain the execution-role
+   ARN. Check for an existing GitHub provider; import/reuse it rather than creating a duplicate.
+2. Validate `template.json` with CloudFormation. Supply `GitHubSubjectPrefix` and
+   `GatewayExecutionRoleArn` as verified metadata, retaining the existing gateway stack name.
+   Review a `CAPABILITY_IAM` change set before execution. Initial CREATE must contain only
+   `GitHubProvider` and `GatewayDeployRole`; an ordinary trust update must only modify the role.
+3. Read outputs `GitHubProviderArn` and `GatewayDeployRoleArn`. Configure public gateway repository
+   variables `AWS_REGION`, `AWS_ACCOUNT_ID`, `AWS_ROLE_ARN` and `GATEWAY_STACK_NAME` using the verified
+   account, region, role output and existing stack. These are identifiers, not credentials.
+4. The first workflow must execute remotely before its delivery PR. After authorization for the
+   test-branch push, temporarily set stack parameter `BootstrapRef` and repository variable
+   `GATEWAY_BOOTSTRAP_REF` to exactly `refs/heads/feat/gateway_ci_cd`. Review/execute the role-only
+   change set, then run the workflow on that branch. No other setup ref is permitted.
+5. Verify the actual OIDC/ECR/CloudFormation/Fargate run, including expected digest and ECS health.
+   Restore `BootstrapRef` to empty and delete `GATEWAY_BOOTSTRAP_REF`. Re-read live trust to confirm
+   only main remains. A setup allowance must not remain enabled when either task is completed.
+
+Never put account variable files, credentials or live token values in the repository. No new CLI,
+formatter or helper script is required. The service README documents workflow behavior and variables.
+
+## Deployment and rollback boundaries
+
+The workflow uses the current gateway template and preserves every parameter except
+`GatewayImageDigest`. It refuses a change set unless it modifies exactly `TaskDefinition`
+(replacement) and `Service` (no replacement). The existing ECS circuit breaker remains enabled.
+Failed updates/rollback fail the job; stable service status and the expected task/image are required.
+It does not open the operator-/32 ingress to GitHub runner addresses.
+
+For manual rollback, use the [gateway change-set procedure](../fargate/README.md) with a previously
+verified image digest, preserving all other template/parameter values. Do not update ECS directly.
+Removing the GitHub role prevents future deployments and does not stop the running gateway.
+
+## Verification status
+
+The identity stack is CREATE_COMPLETE with main-only immutable-subject trust. CloudFormation template
+validation, YAML/inline syntax, unsafe-change-set rejection, parameter preservation and the actual
+workflow's production-container check passed locally. The existing Cargo suite passed 16 tests.
+
+The first real GitHub runner/OIDC deployment is still pending the test-branch push; neither issue is
+complete and no PR is ready yet. The diagram is XML/reference validated, without a rendered preview.
+Running Fargate and retained ECR/artifact storage continue consuming compute/storage; this pipeline
+does not add application monitoring, stable HTTPS ingress or production availability guarantees.

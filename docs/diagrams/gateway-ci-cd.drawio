@@ -1,0 +1,29 @@
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram name="Gateway CI/CD" id="gateway-ci-cd">
+    <mxGraphModel grid="1" gridSize="20" page="1" pageWidth="1300" pageHeight="500">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="tested-image" value="GitHub Actions&#10;Rust tests + image smoke" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="oidc-role" value="OIDC deployment role&#10;Exact repo + main + audience" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="300" y="160" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="ecr" value="Gateway ECR&#10;Same tested image / digest" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="560" y="160" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="cloudformation" value="CloudFormation&#10;Image-only change-set guard" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="820" y="160" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="fargate" value="Existing Fargate gateway&#10;Health + deployed digest" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="160" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="image-to-role" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="tested-image" target="oidc-role"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="role-to-ecr" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="oidc-role" target="ecr"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="ecr-to-stack" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ecr" target="cloudformation"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="stack-to-service" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cloudformation" target="fargate"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
