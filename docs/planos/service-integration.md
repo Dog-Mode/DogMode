@@ -62,3 +62,18 @@ interruption without replay. Completed direct and agent jobs remain in history a
 State corruption/access failure returns503; unavailable terminal writes do not report success.
 Credential-free suite210passed; actual S3 reservation conflict/encryption/recovery passed with
 synthetic objects removed. No deployment task-role access was inferred from operator checks.
+
+
+## Authenticated application users
+The active integration goal now explicitly includes the retained RDS instance for application
+users. Gateway owns only `gateway.application_users`: verified Cognito issuer/subject and
+created/last-seen timestamps. Recording occurs after JWT/User-group verification and before
+protected forwarding. Cognito remains the identity authority; materials/PDM remain in S3.
+Schema migration runs under a separate owner, never runtime. App privileges are SELECT/INSERT
+and UPDATE(last_seen_at), with verified TLS and bounded waits. Repeated requests converge to
+one row. Unavailable configured storage returns503; health stays independent.
+
+Docker checks passed:19ordinary tests,2real PostgreSQL/TLS tests and production image build/health.
+WrongCA/hostname, denied-role/no-insert, concurrent upserts, forbidden SQL and database failure
+are covered. Actual RDS bootstrap/credentials/task networking and real Cognito-to-RDS flow remain
+open. The goal remains active until every supported frontend/service integration is verified.

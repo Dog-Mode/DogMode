@@ -156,3 +156,19 @@ gateway CI preserves every non-image stack parameter, including these optional d
 
 AWS references: [task-local networking](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-networking-awsvpc.html),
 [Fargate task parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html).
+
+
+## Required authenticated-user database for integrated rollout
+
+`UserDatabaseSecretArn` references the existing scoped application secret's `url` field;
+`UserDatabaseClientSecurityGroupId` attaches the existing private RDS client security group. Supply
+both together. The integrated domain mode requires them. The secret is injected only into the
+gateway as `GATEWAY_USERS_DATABASE_URL`; `GATEWAY_USERS_CA_FILE` points to its public RDS CA bundle.
+The execution role receives only this exact secret grant. Domain containers do not receive the URL.
+
+The retained instance is for application users. Bootstrap a dedicated user database/schema and
+apply the gateway-owned migration with a separate owner; do not recreate material/PDM databases or
+run the retired dual-database bootstrap. Never pass the master secret as the runtime user secret.
+The shared task network gets the existing client group's scoped PostgreSQL egress; RDS remains
+private with ingress from that group only. Actual bootstrap/least-privilege/live-flow checks are
+still required before applying this prepared template.

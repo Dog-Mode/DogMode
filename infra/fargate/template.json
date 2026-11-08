@@ -60,6 +60,18 @@
       "Default": "",
       "AllowedPattern": "^$|^arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+$",
       "Description": "Existing JSON secret with ANTHROPIC_API_KEY and INTERNAL_SERVICE_TOKEN."
+    },
+    "UserDatabaseSecretArn": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^arn:[^:]+:secretsmanager:[^:]+:[0-9]{12}:secret:.+$",
+      "Description": "Scoped user-database secret with url field; never the RDS master secret."
+    },
+    "UserDatabaseClientSecurityGroupId": {
+      "Type": "String",
+      "Default": "",
+      "AllowedPattern": "^$|^sg-[a-f0-9]+$",
+      "Description": "Existing database-client security group with scoped PostgreSQL egress."
     }
   },
   "Conditions": {
@@ -99,6 +111,18 @@
                 ""
               ]
             }
+          ]
+        }
+      ]
+    },
+    "UserDatabaseEnabled": {
+      "Fn::Not": [
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "UserDatabaseSecretArn"
+            },
+            ""
           ]
         }
       ]
@@ -319,6 +343,29 @@
                 "Ref": "AWS::NoValue"
               }
             ]
+          },
+          {
+            "Fn::If": [
+              "UserDatabaseEnabled",
+              {
+                "PolicyName": "InjectScopedUserDatabaseSecret",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Action": "secretsmanager:GetSecretValue",
+                      "Resource": {
+                        "Ref": "UserDatabaseSecretArn"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
           }
         ],
         "Tags": [
@@ -430,6 +477,18 @@
                     "Ref": "AWS::NoValue"
                   }
                 ]
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Name": "GATEWAY_USERS_CA_FILE",
+                    "Value": "/app/rds-ca-bundle.crt"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
               }
             ],
             "HealthCheck": {
@@ -456,22 +515,36 @@
                 "awslogs-stream-prefix": "gateway"
               }
             },
-            "Secrets": {
-              "Fn::If": [
-                "DomainServicesEnabled",
-                [
+            "Secrets": [
+              {
+                "Fn::If": [
+                  "DomainServicesEnabled",
                   {
                     "Name": "INTERNAL_SERVICE_TOKEN",
                     "ValueFrom": {
                       "Fn::Sub": "${RuntimeSecretArn}:INTERNAL_SERVICE_TOKEN::"
                     }
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
                   }
-                ],
-                {
-                  "Ref": "AWS::NoValue"
-                }
-              ]
-            }
+                ]
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Name": "GATEWAY_USERS_DATABASE_URL",
+                    "ValueFrom": {
+                      "Fn::Sub": "${UserDatabaseSecretArn}:url::"
+                    }
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
+              }
+            ]
           },
           {
             "Fn::If": [
@@ -723,6 +796,17 @@
             "SecurityGroups": [
               {
                 "Ref": "GatewaySecurityGroup"
+              },
+              {
+                "Fn::If": [
+                  "UserDatabaseEnabled",
+                  {
+                    "Ref": "UserDatabaseClientSecurityGroupId"
+                  },
+                  {
+                    "Ref": "AWS::NoValue"
+                  }
+                ]
               }
             ],
             "Subnets": {
@@ -1124,6 +1208,92 @@
             ]
           },
           "AssertDescription": "Enable both domain services together with gateway image, seeded files bucket and runtime secret."
+        }
+      ]
+    },
+    "CompleteUserDatabaseConfiguration": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseSecretArn"
+                      },
+                      ""
+                    ]
+                  },
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseClientSecurityGroupId"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "Fn::And": [
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "UserDatabaseSecretArn"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Fn::Not": [
+                      {
+                        "Fn::Equals": [
+                          {
+                            "Ref": "UserDatabaseClientSecurityGroupId"
+                          },
+                          ""
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Supply scoped user database secret and network group together."
+        },
+        {
+          "Assert": {
+            "Fn::Or": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "CadastroImageDigest"
+                  },
+                  ""
+                ]
+              },
+              {
+                "Fn::Not": [
+                  {
+                    "Fn::Equals": [
+                      {
+                        "Ref": "UserDatabaseSecretArn"
+                      },
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Integrated domain rollout requires the authenticated user database."
         }
       ]
     }

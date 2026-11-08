@@ -103,3 +103,49 @@ Durable-job checkpoint verified:210 credential-free service tests passed, includ
 expired leases and no false completion on failed final writes. Real S3 conditional reservation,
 recovery and SSE-S3 passed; only synthetic test versions removed. No ECS task-role verification
 or integrated cloud rollout is claimed by these checks.
+
+## Active integration goal and RDS application users
+Matheus explicitly requested a persistent goal to finish every remaining service/frontend integration
+and confirmed RDS is for authenticated application users. Continue #78; existing completed cards stay
+Done. Cognito remains the identity authority; S3 remains material/PDM storage.
+
+REQ-9: Gateway owns a minimal application-user registry in a dedicated user database on the retained
+RDS instance. Key: (Cognito issuer, verified sub); created_at and last_seen_at are database timestamps.
+No password, bearer/refresh token or client-supplied identity is stored. Current User authorization
+still comes from signed Cognito groups. Email/name are not required for the initial registry.
+REQ-10: Only after full JWT/client/issuer/expiry/group validation, upsert that verified principal before
+forwarding a protected request. Concurrent/refresh/repeated calls converge to one row. Database failure
+returns an explicit generic503 before domain operations; health remains independent. An empty user-DB
+setting preserves current standalone development. Cloud integrated mode must supply it.
+REQ-11: PostgreSQL connections require hostname/CA verification and bounded pool/acquisition/query
+waits. Use a scoped runtime role; bootstrap credentials never enter the gateway. A separate owner
+role applies versioned schema migrations. Do not recreate retired pdm/cadastro databases or run the
+old dual-database bootstrap. Runtime role can insert users and update last_seen_at, never delete or
+change identities/permissions, create schema, manage roles or read another service store.
+REQ-12: Verify real authenticated User -> gateway -> durable RDS row, duplicate requests, bad JWT and
+missing User rejected without insertion, unavailable database fail closed, wrong CA/hostname rejected,
+least privilege and process restart. Add Compose/runtime/example/docs wiring and verify end-to-end.
+
+Analogue: gateway auth.rs verifies all protected calls; use its optional config/state pattern and
+existing scoped private-RDS bootstrap for infrastructure. No new microservice or cross-service
+identity-header change is needed. Local optional registry is explicitly disabled until configured.
+Plan checks: access tokens lack email -> persist only verified iss/sub instead of trusting browser
+profile; role changes remain Cognito-owned; auth rejection occurs before SQL; database unique key
+prevents double creation; bounded driver/pool timeouts prevent indefinite request stalls; schema
+owner/runtime separation prevents automatic privileged migrations on every application startup.
+
+Completion inventory for #78: ready service revisions/Rag-Tools library wiring; user registry;
+shared approved S3 state and registration publication; Saneamento source selection/approval and
+consolidation where required by the agreed briefing; private frontend/gateway networking; supported
+real frontend Cadastro/Saneamento flows; ECS task-role/image configuration; YAML deployment pipelines;
+complete local/cloud browser/error/concurrency/restart checks. Do not claim missing domain features
+(material-search/enrichment providers) implemented merely by wiring an unavailable provider.
+
+
+User-registry preparation verified: gateway checkpoint7afea36 adds SQLx0.9.0 with locked
+PostgreSQL/Tokio/Rustls dependencies, owner-applied SQL and optional runtime state.19ordinary
+gateway tests plus2opt-in PostgreSQL/TLS tests passed inside Docker. Concurrent upserts, rejected
+users without insertion, handler blocking on unavailable registry, independent health, restricted
+role privileges and wrongCA/hostname rejection are covered. Production image builds and health
+passes without a DB connection. No live RDS schema/role has been created yet. The prepared task
+template requires scoped user-secret/client-SG configuration for integrated rollout; it is not applied.

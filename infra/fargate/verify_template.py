@@ -33,7 +33,9 @@ def main():
                                             env['SANEAMENTO_API_PORTA']]
         assert {s['Name'] for s in container['Secrets']} == {'ANTHROPIC_API_KEY', 'INTERNAL_SERVICE_TOKEN'}
         assert all('${RuntimeSecretArn}:' in s['ValueFrom']['Fn::Sub'] for s in container['Secrets'])
-    assert {s['Name'] for s in gateway['Secrets']['Fn::If'][1]} == {'INTERNAL_SERVICE_TOKEN'}
+    assert gateway['Secrets'][0]['Fn::If'][1]['Name'] == 'INTERNAL_SERVICE_TOKEN'
+    assert gateway['Secrets'][1]['Fn::If'][1]['Name'] == 'GATEWAY_USERS_DATABASE_URL'
+    assert gateway['Secrets'][1]['Fn::If'][1]['ValueFrom']['Fn::Sub'] == '${UserDatabaseSecretArn}:url::'
     role = resources['ApplicationRole']
     assert role['Condition'] == 'DomainServicesEnabled'
     statements = role['Properties']['Policies'][0]['PolicyDocument']['Statement']
@@ -46,9 +48,15 @@ def main():
     ingress = resources['GatewaySecurityGroup']['Properties']['SecurityGroupIngress']
     assert len(ingress) == 1 and ingress[0]['FromPort'] == ingress[0]['ToPort'] == 8080
     assert ingress[0]['CidrIp'] == {'Ref': 'HealthAccessCidr'}
-    policy = resources['ExecutionRole']['Properties']['Policies'][-1]['Fn::If']
+    policy = resources['ExecutionRole']['Properties']['Policies'][-2]['Fn::If']
     assert policy[0] == 'DomainServicesEnabled'
     assert policy[1]['PolicyDocument']['Statement'][0]['Resource'] == {'Ref': 'RuntimeSecretArn'}
+    user_policy = resources['ExecutionRole']['Properties']['Policies'][-1]['Fn::If']
+    assert user_policy[0] == 'UserDatabaseEnabled'
+    assert user_policy[1]['PolicyDocument']['Statement'][0]['Resource'] == {'Ref': 'UserDatabaseSecretArn'}
+    groups = resources['Service']['Properties']['NetworkConfiguration']['AwsvpcConfiguration']['SecurityGroups']
+    assert groups[-1]['Fn::If'][1] == {'Ref': 'UserDatabaseClientSecurityGroupId'}
+    assert 'CompleteUserDatabaseConfiguration' in template['Rules']
     assert resources['Service']['Properties']['DesiredCount'] == 1
     print('PASS bootstrap, loopback domain ports, Sonnet settings, secret isolation and scoped S3 writes')
 
