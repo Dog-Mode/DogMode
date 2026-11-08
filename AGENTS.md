@@ -346,13 +346,18 @@ O login no navegador fica para F7; sem emissor/app client configurados, apenas h
 e as demais rotas falham fechadas. A integração de busca do worker e a escolha de broker continuam
 pendentes. Cada serviço também deve subir sozinho, configurado por variáveis de ambiente.
 
+O Compose também sobe o `frontend` em `http://127.0.0.1:3000` (`FRONTEND_PORT`), no modo `mock` por
+padrão (`FRONTEND_DATA_MODE`): os dados do desafio rodam no navegador e nada chega a um backend.
+No modo `api`, o proxy do próprio frontend chama só o gateway (`http://gateway:8080`); as rotas fora do
+health exigem o login do F7. `GET /health` do frontend responde sem depender do gateway.
+
 ### Repositórios adicionados como submódulos
 
 **Hosting do frontend:** o stack Amplify de desenvolvimento em `us-east-1` fornece uma URL HTTPS
 gerenciada e publica apenas a página estática de verificação. Infraestrutura e operação:
-[`infra/frontend/README.md`](infra/frontend/README.md). O repo [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend)
-existe, mas a aplicação, stack e responsáveis ainda precisam ser definidos. Builds automáticos,
-conexão GitHub, autenticação no navegador (F7) e integração com a API permanecem pendentes.
+[`infra/frontend/README.md`](infra/frontend/README.md). A aplicação vive no submódulo
+`services/frontend` (tabela abaixo). Builds automáticos da aplicação nesse hosting, conexão GitHub,
+autenticação no navegador (F7) e integração com a API permanecem pendentes (F17).
 
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,
@@ -378,6 +383,7 @@ mergeada em `main` do serviço.
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `worker-service` · M3 | Yuri | Python 3.12 / uv / FastAPI / PostgreSQL 16 + pgvector | Lado de leitura (D30): índice, Busca exemplos/RAG, Busca similares e Enriquece, pelos contratos em `contracts/`; consome o outbox do `cadastro-service` | Só o índice derivado (schema `busca`) | [Dog-Mode/worker-service](https://github.com/Dog-Mode/worker-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
+| `frontend` | Miqueias | Node 24 / npm / Next.js 16 (App Router) / React 19 / TypeScript strict / Tailwind 4 / Motion; Vitest + Playwright | Interface no navegador: cadastro individual (busca de classe, atributos PDM, checagem de duplicidade e as três saídas) e cadastro em lote; tela de saneamento em andamento (FE6). Modo `mock` (padrão) roda sobre os dados do desafio sem backend; modo `api` fala só com o gateway pelo proxy `/api/gw` | Nenhum: não grava dado mestre; toda gravação vai ao `cadastro-service` pelo gateway | [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) |
 | `ml-service` | TBD | Python ≥ 3.11 / uv / pandas / scikit-learn / LightGBM / XGBoost | Prioridade 1: saneamento de duplicidades e campos faltantes com ML clássico; scaffold e notebook de EDA presentes, execução e integração pendentes | Propriedade dos dados e artefatos TBD; nenhuma gravação de dados mestres acordada | [Dog-Mode/ML-service](https://github.com/Dog-Mode/ML-service) |
 
 Os submódulos ficam em `services/` e acompanham `main`, com URLs relativas.
@@ -432,8 +438,9 @@ Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos,
 escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
 leitura: `docs/planos/worker-service-busca.md`.
 
-O repositório do frontend é [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend); responsáveis,
-stack e implementação ainda precisam ser definidos. O cliente da aplicação falará apenas com o gateway.
+O frontend ([Dog-Mode/frontend](https://github.com/Dog-Mode/frontend), Miqueias) fala apenas com o
+gateway e não é dono de nenhum dado mestre. Login Cognito no navegador (F7), tela de saneamento (FE6) e
+hosting na AWS (F17) são entregas separadas.
 
 ### Pipeline alvo atualizada pelo time
 
@@ -501,7 +508,7 @@ Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado
 
 ### Pendências de integração
 
-Stacks e convenções; dono do frontend; contratos de Auth e identidade propagada; endpoints e payloads;
+Stacks e convenções; contratos de Auth e identidade propagada; endpoints e payloads;
 acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
 limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
 dos donos dos dois lados antes de implementar. O Compose no raiz executa o gateway; os fluxos completos com Auth e worker ainda não foram

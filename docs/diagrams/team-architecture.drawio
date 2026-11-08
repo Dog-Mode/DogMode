@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="client" value="Usuário / formulário&#10;Frontend: dono TBD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+        <mxCell id="client" value="frontend · Miqueias&#10;Next.js no navegador&#10;Fala só com o gateway; sem dado mestre" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="40" y="100" width="180" height="80" as="geometry"/>
         </mxCell>
         <mxCell id="gateway" value="M1 · gateway-service&#10;Matheus (Bolívia)&#10;Identidade + roteamento" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
@@ -40,7 +40,7 @@
         <mxCell id="notes" value="Retorno via gateway: guardrails de saída → resposta com evidências, pergunta ou estado persistido.&#10;Informação insuficiente retorna ao usuário; preservar contexto e “não sei”.&#10;Sem SQL livre do LLM, sem aprovação automática, sem migração no ERP.&#10;ETL: carga inicial no worker; nunca banco de runtime. CI/CD: Iran coordena todos os repos.&#10;Arquitetura pretendida: stacks, contratos, trigger via API e implementação ainda pendentes." style="shape=note;whiteSpace=wrap;html=1;align=left;spacing=12;fillColor=#ffffcc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="40" y="840" width="1280" height="120" as="geometry"/>
         </mxCell>
-        <mxCell id="client-gateway" source="client" target="gateway" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=classic;endArrow=classic;">
+        <mxCell id="client-gateway" value="/api/gw → gateway" source="client" target="gateway" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;startArrow=classic;endArrow=classic;">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="gateway-auth" value="Contrato de identidade" source="gateway" target="auth" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;startArrow=classic;endArrow=classic;">
