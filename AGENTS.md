@@ -348,12 +348,19 @@ pendentes. Cada serviço também deve subir sozinho, configurado por variáveis 
 
 ### Repositórios adicionados como submódulos
 
+**Hosting do frontend:** o stack Amplify de desenvolvimento em `us-east-1` fornece uma URL HTTPS
+gerenciada e publica apenas a página estática de verificação. Infraestrutura e operação:
+[`infra/frontend/README.md`](infra/frontend/README.md). O repo [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend)
+existe, mas a aplicação, stack e responsáveis ainda precisam ser definidos. Builds automáticos,
+conexão GitHub, autenticação no navegador (F7) e integração com a API permanecem pendentes.
+
 **Deploy AWS:** o bootstrap do gateway em ECS Fargate usa a VPC padrão existente em `us-east-1`,
 com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infraestrutura,
 procedimento e limites: [`infra/fargate/README.md`](infra/fargate/README.md). Isso não representa
-a aplicação completa em produção: RDS, containers de domínio, entrada HTTPS estável e integração
-do navegador ainda dependem das próximas entregas. A decisão de banco é uma instância RDS PostgreSQL
-com dois bancos, PDM e cadastro; a separação ainda não está implementada em Cadastro. O Compose local
+a aplicação completa em produção: containers de domínio, entrada HTTPS estável da API e integração
+do navegador ainda dependem das próximas entregas. Os datasets de materiais/PDM serão planilhas no S3;
+a instância RDS foi mantida para futuros dados de usuários, e os bancos `pdm`/`cadastro` foram removidos
+na tarefa #80. O código dos serviços ainda precisa ser adaptado a essa decisão. O Compose local
 continua independente da AWS e mantém sua configuração atual.
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
@@ -415,7 +422,8 @@ Onde o texto acima atribui ao `worker-service` gravação de materiais, pedidos,
 escrita, vale esta decisão: escrita e dados mestres são do `cadastro-service`. Briefing do lado de
 leitura: `docs/planos/worker-service-busca.md`.
 
-Frontend/formulário ainda não tem dono ou repositório definido. Fala apenas com o gateway.
+O repositório do frontend é [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend); responsáveis,
+stack e implementação ainda precisam ser definidos. O cliente da aplicação falará apenas com o gateway.
 
 ### Pipeline alvo atualizada pelo time
 
