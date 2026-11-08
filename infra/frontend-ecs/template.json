@@ -324,6 +324,15 @@
                 },
                 {
                   "Effect": "Allow",
+                  "Action": "iam:GetRole",
+                  "Resource": [
+                    { "Fn::GetAtt": ["ExecutionRole", "Arn"] },
+                    { "Fn::GetAtt": ["InfrastructureRole", "Arn"] },
+                    { "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}-DeployRole-*" }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
                   "Action": "iam:PassRole",
                   "Resource": [
                     {
