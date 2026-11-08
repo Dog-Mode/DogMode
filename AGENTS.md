@@ -360,7 +360,7 @@ health exigem o login do F7. `GET /health` do frontend responde sem depender do 
 **Hosting do frontend:** a aplicação Next.js 16 / Node 24 de Miqueias no submódulo `services/frontend`, repo
 [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) usa seu container standalone no ECS Express,
 no cluster/VPC existentes em `us-east-1`, com HTTPS gerenciado e uma task em estado estável.
-O bootstrap público serve a aplicação real em modo mock, com login Cognito verificado e integração de domínio pendente;
+A aplicação pública usa modo API, login Cognito e a rota privada do gateway para Cadastro e Saneamento;
 infraestrutura, custos e limites em [`infra/frontend-ecs/README.md`](infra/frontend-ecs/README.md).
 O CI/CD em um único YAML está nas tarefas #88 e frontend#12; o teste remoto do novo deploy passou
 com OIDC, ECR, rollout e HTTPS verificados. F7 registra a autenticação; #78 acompanha a integração de domínio.
@@ -370,7 +370,7 @@ com uma task pequena e acesso ao health restrito ao IPv4 `/32` do operador. Infr
 procedimento e limites: [`infra/fargate/README.md`](infra/fargate/README.md). Isso não representa
 a aplicação completa em produção: containers de domínio, entrada HTTPS estável da API e integração
 do navegador ainda dependem das próximas entregas. Os datasets de materiais/PDM serão planilhas no S3;
-a instância RDS foi mantida para futuros dados de usuários, e os bancos `pdm`/`cadastro` foram removidos
+a instância RDS guarda apenas usuários autenticados (issuer, subject, nome e e-mail), e os bancos `pdm`/`cadastro` foram removidos
 na tarefa #80. O código dos serviços ainda precisa ser adaptado a essa decisão. O Compose local
 continua independente da AWS e mantém sua configuração atual.
 
@@ -387,7 +387,7 @@ mergeada em `main` do serviço.
 |---|---|---|---|---|---|
 | `saneamento-service` | Responsável a confirmar | Python 3.11 / FastAPI / MCP / pandas / scikit-learn | API assíncrona de saneamento, pipeline determinística e agente; integração autenticada pelo gateway em andamento (#78) | Propostas, arquivos de resultado e auditoria em disco ou S3; não altera a base original | [Dog-Mode/saneamento-service](https://github.com/Dog-Mode/saneamento-service) |
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
-| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; login público verificado; integração de domínio pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
+| `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; login público, encaminhamento a Cadastro/Saneamento e registro do usuário no RDS | Registro técnico de usuários no RDS, sem senhas ou tokens; nenhum dado mestre de materiais | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / snapshots CSV no S3 | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (snapshot privado do Cadastro) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
 | `frontend` | Miqueias | Node 24 / npm / Next.js 16 (App Router) / React 19 / TypeScript strict / Tailwind 4 / Motion; Vitest + Playwright | Interface no navegador: cadastro individual (busca de classe, atributos PDM, checagem de duplicidade e as três saídas) e cadastro em lote; tela de saneamento em andamento (FE6). Modo `mock` (padrão) roda sobre os dados do desafio sem backend; modo `api` fala só com o gateway pelo proxy `/api/gw` | Nenhum: não grava dado mestre; toda gravação vai ao `cadastro-service` pelo gateway | [Dog-Mode/frontend](https://github.com/Dog-Mode/frontend) |
 
@@ -525,7 +525,7 @@ Para a pipeline e a propriedade atual das tools, prevalece o contexto atualizado
 Stacks e convenções; contratos de Auth e identidade propagada; endpoints e payloads;
 acionamento síncrono ou assíncrono via API; semântica de DELETE; bancos e atualização do índice;
 limites de chamadas/iterações; papéis de aprovação; pipelines e ambientes. Contratos precisam de acordo
-dos donos dos dois lados antes de implementar. O Compose no raiz executa gateway, Cadastro e PostgreSQL; os fluxos completos com autenticação e busca ainda não foram
+dos donos dos dois lados antes de implementar. O Compose no raiz executa frontend, gateway, Cadastro e Saneamento; os fluxos completos com autenticação e busca ainda não foram
 integrados. Os fluxos acima descrevem a arquitetura pretendida, não funcionalidades entregues.
 
 ### Ferramentas compartilhadas
@@ -568,4 +568,6 @@ checkout irmão `../frontend`, com porta local 3000; Saneamento permanece intern
 em volume próprio. As chamadas e downloads exigem access token Cognito User, e o serviço valida
 identidade interna. Login no navegador foi publicado e verificado em #71; a integração de domínio continua pendente. Procedimento, verificações e limites:
 [integração local](docs/planos/service-integration.md). Os novos ponteiros do pai só serão publicados
-após os commits dos serviços chegarem a main. A decisão de persistência AWS continua pendente.
+após os commits dos serviços chegarem a main. A persistência AWS usa S3 para materiais/PDM e RDS para usuários.
+
+Integração atual de arquivos compartilhados: [`contracts/material-files.md`](contracts/material-files.md). A base vigente é versionada e promovida por aprovação; novos cadastros saem do outbox durável para objetos imutáveis. Rag-Tools executa recuperação BM25/LSA/RRF dentro de Cadastro, sem servidor próprio. LSA é o baseline local, não um modelo neural pré-treinado. Testes ponta a ponta e publicação de código são registrados em #78.
