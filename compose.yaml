@@ -33,7 +33,10 @@ services:
   # Internal only (plan D14/D19): no published port; the gateway is the single entry point and
   # every request must carry X-Internal-Token.
   cadastro:
-    build: ./services/cadastro-service
+    build:
+      context: ./services/cadastro-service
+      additional_contexts:
+        ragtools: ./services/Rag-Tools
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
