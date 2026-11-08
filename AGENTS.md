@@ -376,6 +376,7 @@ mergeada em `main` do serviço.
 
 | Serviço | Dono | Stack | Responsabilidade | Dados que só ele grava | Repo |
 |---|---|---|---|---|---|
+| `saneamento-service` | Responsável a confirmar | Python 3.11 / FastAPI / MCP / pandas / scikit-learn | API assíncrona de saneamento, pipeline determinística e agente; integração autenticada pelo gateway em andamento (#78) | Propostas, arquivos de resultado e auditoria em disco ou S3; não altera a base original | [Dog-Mode/saneamento-service](https://github.com/Dog-Mode/saneamento-service) |
 | `Rag-Tools` | Yuri | Python 3.12 / uv / NumPy / scikit-learn; Anthropic e Sentence Transformers opcionais | Recuperação PDM/materiais e avaliação sintética migradas de Rag-Test; biblioteca usada pelo cadastro-service na busca por substantivo/qualificador, com fallback neural local opcional e schema no frontend; busca de classes sem Claude | Apenas snapshots locais, índices derivados e SQLite de simulação; nenhum dado mestre produtivo | [Dog-Mode/Rag-Tools](https://github.com/Dog-Mode/Rag-Tools) |
 | `gateway-service` · M1 | Bolívia (Matheus, @matheusluciano99) | Rust 2024 / Cargo / Actix Web 4 | Health público, validação Cognito do grupo User e encaminhamento autenticado de `/v1/*` para Cadastro; integração no navegador pendente | Nenhum dado mestre de materiais ou credencial de usuário; persistência técnica TBD | [Dog-Mode/gateway-service](https://github.com/Dog-Mode/gateway-service) |
 | `cadastro-service` · M3 | Miqueias | Python 3.11 / uv / FastAPI / PostgreSQL | Pipeline de CADASTRO (Classifica, Schema PDM, Extrai JSON, Normaliza, Decide, Validação, pergunta), gravação de materiais por `POST`/`PUT` da cadastrista (sem `DELETE`), trigger do saneamento, outbox para o índice; normalização canônica | Pedidos, decisões, materiais, atributos, evidências, propostas, vínculos, classificações e outbox (schema `cadastro`) | [Dog-Mode/cadastro-service](https://github.com/Dog-Mode/cadastro-service) |
@@ -388,6 +389,10 @@ dados locais e contratos v1; não transfere automaticamente a responsabilidade t
 
 Os submódulos ficam em `services/` e acompanham `main`, com URLs relativas.
 O repo existente `ML-service` usa a pasta local `services/ml-service/` em kebab-case.
+Na sincronização de #78, seu remoto retornou 404; o checkout e o histórico locais foram preservados.
+O novo `saneamento-service` registra a origem de sua pipeline no antigo pacote ML. Seu submódulo
+disponibiliza a versão entregue em `main`; autenticação interna, container e integração Compose/AWS
+ainda precisam ser implementados antes de expor a API.
 Seu `AGENTS.md`, dono, contratos, Dockerfile e integração Compose ainda precisam ser definidos;
 o submódulo disponibiliza o código atual, sem adicionar um runtime ainda inexistente ao Compose.
 As atualizações de contexto dos serviços devem chegar ao `main` de cada repo antes de atualizar os

@@ -1,0 +1,55 @@
+# Service integration and subsequent browser authentication
+
+## Overview
+Task #78 integrates the delivered services; #71 follows with Cognito browser authentication.
+Matheus explicitly requested this sequence after fetching the team's latest work. Continue using
+the implementation workflow, with the existing gateway proxy and Cognito template as analogues.
+Existing frontend delivery and retired-service cleanup checkpoints remain preserved in Git.
+
+## Requirements
+- REQ-1: Fetch every accessible repository and preserve owner-delivered code. Adopt only merged
+  service revisions in parent gitlinks. Never discard an inaccessible repository's local history.
+- REQ-2: Route both Cadastro and Saneamento through the authenticated gateway. Keep current
+  service payloads and same-origin frontend routes; never expose internal service credentials.
+- REQ-3: Require internal authentication at Saneamento itself, following the existing identity
+  boundary. Keep health independent. Agree the service owner and trusted identity contract.
+- REQ-4: Preserve Cadastro's small request limits while supporting bounded 50 MiB spreadsheet
+  uploads and bounded result downloads for Saneamento. Test traversal, spoofed headers and limits.
+- REQ-5: Resolve the actual PostgreSQL implementation versus the agreed S3 materials persistence
+  before selecting runtime storage, migrating data or granting AWS permissions. Preserve originals,
+  proposal approval, evidence, idempotency and concurrent-update protection.
+- REQ-6: Containerize and verify the ready services locally before cloud rollout. Reuse the existing
+  cluster and reviewed CloudFormation procedure. Secrets stay server-side; IAM is service-scoped.
+- REQ-7: After integration, #71 implements real callback/logout routes, code+PKCE, state/nonce
+  validation, expiry/refresh/logout and administrator-assigned User access. Use the actual deployed
+  frontend origin and verify real browser login. Do not configure nonexistent callback routes.
+- REQ-8: Keep both tasks open until their full acceptance checks pass. No partial PR or claim of
+  complete integration from fetching, adding a submodule or checking health alone.
+
+## Current interface and readiness
+- Parent main: d29ae49. Gateway main: 11a1772. Cadastro main: 8d4874b. Rag-Tools: a4238d4.
+- Frontend main dd41309 adds the cleansing UI and direct server proxy. Adopted without dropping CI.
+- Saneamento main b339418 exposes /api/arquivos, /api/saneamentos and /api/saude; added as submodule.
+- ML-service fetch returns 404. No removal or replacement of its local data was performed.
+- Existing gateway forwards /v1/* only; source proxy limits requests to 1 MiB/responses to 2 MiB.
+- Existing frontend /api/saneamento/* calls SANEAMENTO_URL directly and omits Authorization.
+- Existing Cadastro startup requires CADASTRO_DATABASE_URL and applies PostgreSQL migrations.
+- Saneamento has S3 readers/writers but its S3 write uses unconditional PutObject; AWS checks were
+  simulated by its owner. Durable job ownership/concurrency and real S3 behavior need verification.
+
+## Plan checks
+| Severity | Finding / evidence | Resolution |
+|---|---|---|
+| Blocker | Cadastro settings/store still require PostgreSQL; #78 requires S3 materials. | User clarification requested before selecting persistence or migrating. |
+| Blocker | Saneamento criar_app has no auth; frontend proxy forwards no bearer token. | Add internal checks and gateway routing before enabling any public service URL. |
+| Serious | Gateway MAX_REQUEST_BYTES=1 MiB; Saneamento MAX_UPLOAD=50 MiB. | Route-specific bounded uploads/downloads; keep Cadastro's limits. |
+| Serious | S3 storage.write calls PutObject without a precondition. | Determine immutable output ownership and conditional publication before concurrent live writes. |
+| Serious | No Saneamento Dockerfile or named responsible owner in its instructions. | Confirm ownership and build/test its runtime before deployment. |
+
+## Test cases
+- TC-1: Remaining gitlinks match reachable main commits; frontend merge preserves both UI and CI.
+- TC-2: Unauthorized requests, forged identity/internal headers and disallowed paths are rejected.
+- TC-3: Real multipart upload/status/download works through frontend and gateway; limits hold.
+- TC-4: Original data remains unchanged; conflicts/retries do not lose writes or duplicate actions.
+- TC-5: Real deployed task health and supported flows pass; no credentials reach browser/logs.
+- TC-6: Cognito valid login, invalid state/nonce, expiry/refresh/logout and missing-group cases pass.

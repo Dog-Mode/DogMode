@@ -14,3 +14,7 @@
 	path = services/Rag-Tools
 	url = ../Rag-Tools.git
 	branch = main
+[submodule "services/saneamento-service"]
+	path = services/saneamento-service
+	url = ../saneamento-service.git
+	branch = main
