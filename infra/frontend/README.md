@@ -52,6 +52,15 @@ stay in memory. Upload failures suppress URL-bearing exception details. Do not r
 branch that has application releases; its explicit refusal is expected after the first deployment.
 There is no parent PR CI workflow; named manual/API checks are the current verification gate.
 
+### Verified deployment — 2026-11-08 UTC
+
+Template validation and the reviewed two-resource CREATE change set passed; the stack reached
+`CREATE_COMPLETE`. The actual manual job succeeded. Verified HTTPS served the exact UTF-8 setup page
+with the expected MIME/security headers, and HTTP redirected to the same HTTPS host. Wrong-account
+and repeat-publisher guards rejected before deployment; the second run created no additional job.
+Existing Cognito/Fargate/RDS/S3 stack configuration and both workshop CloudFront distributions matched
+preflight. No signed upload URL or deployment ZIP was written to disk. AppId/URL remain AWS outputs.
+
 ## Future frontend releases and rollback
 
 Frontend owners must first define their framework, package manager, build command and output directory

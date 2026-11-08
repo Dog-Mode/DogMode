@@ -47,3 +47,11 @@ and verifies the public setup artifact. It installs no tools or dependencies.
   redirects to the same HTTPS host. A second publisher run refuses to overwrite branch content.
 - TC-4: Existing stacks/workshop distributions unchanged; docs links, diagram XML/references,
   mirrored specs and whitespace validated. Source checkpoints remain local until requested delivery.
+
+## Verified result — 2026-11-08 UTC
+TC-1 through TC-4 passed: validated template/reviewed two-resource change set, CREATE_COMPLETE, one
+successful manual deployment, exact HTTPS page/MIME/security headers and HTTP redirect. Wrong-account
+and existing-deployment-history guards rejected before publication; the second run created no job.
+Existing stacks and both workshop distributions matched preflight. The single-file in-memory ZIP,
+HTML without network calls, Python/JSON syntax, docs links, diagram XML/references, mirrored specs
+and whitespace checks passed. This verifies static hosting; app/browser/SSR/CI integration is pending.
