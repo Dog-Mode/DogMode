@@ -162,16 +162,35 @@
                 {
                   "Effect": "Allow",
                   "Action": "ecs:RegisterTaskDefinition",
-                  "Resource": "*"
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${GatewayStackName}:*"
+                  }
                 },
                 {
                   "Effect": "Allow",
-                  "Action": [
-                    "ecs:DescribeTaskDefinition",
-                    "ecs:DeregisterTaskDefinition"
-                  ],
-                  "Resource": {
-                    "Fn::Sub": "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${GatewayStackName}:*"
+                  "Action": "ecs:DescribeTaskDefinition",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": {
+                        "Ref": "AWS::Region"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ecs:DeregisterTaskDefinition",
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": {
+                        "Ref": "AWS::Region"
+                      }
+                    },
+                    "ForAnyValue:StringEquals": {
+                      "aws:CalledVia": "cloudformation.amazonaws.com"
+                    }
                   }
                 },
                 {
