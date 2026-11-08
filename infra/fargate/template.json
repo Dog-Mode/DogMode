@@ -607,6 +607,18 @@
                   {
                     "Name": "CADASTRO_WORKER_INTERVALO_S",
                     "Value": "5"
+                  },
+                  {
+                    "Name": "CADASTRO_VIGENTE_URI",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/vigente/vigente.json"
+                    }
+                  },
+                  {
+                    "Name": "CADASTRO_PUBLICACAO_PREFIXO",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros"
+                    }
                   }
                 ],
                 "Secrets": [
@@ -711,8 +723,30 @@
                   {
                     "Name": "SANEAMENTO_PREFIXOS",
                     "Value": {
-                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_originais,s3://${FilesBucketName}/uploads,s3://${FilesBucketName}/arquivos_sanitizados/execucoes,s3://${FilesBucketName}/agent_logs"
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_originais,s3://${FilesBucketName}/uploads,s3://${FilesBucketName}/arquivos_sanitizados/execucoes,s3://${FilesBucketName}/arquivos_sanitizados/vigente,s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros,s3://${FilesBucketName}/agent_logs"
                     }
+                  },
+                  {
+                    "Name": "SANEAMENTO_ORIGINAIS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_originais"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_VIGENTE",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/vigente"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_NOVOS_CADASTROS",
+                    "Value": {
+                      "Fn::Sub": "s3://${FilesBucketName}/arquivos_sanitizados/novos_cadastros"
+                    }
+                  },
+                  {
+                    "Name": "SANEAMENTO_ENVIO_ARQUIVOS",
+                    "Value": "0"
                   }
                 ],
                 "Secrets": [
