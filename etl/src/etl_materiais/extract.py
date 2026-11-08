@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 BASE_FILE = "base_materiais.xlsx"
 PDM_FILE = "padrao_cadastro.xlsx"
 PEDIDOS_FILE = "pedidos_cadastro.xlsx"
+_NUMBERED_FILES = {BASE_FILE: "01_base_materiais.xlsx", PDM_FILE: "03_padrao_cadastro_PDM.xlsx",
+                   PEDIDOS_FILE: "02_pedidos_cadastro.xlsx"}
 
 _BASE_SHEET = "BASE_MATERIAIS"
 _PEDIDOS_SHEET = "PEDIDOS"
@@ -87,6 +89,17 @@ def _read_sheet(path: Path, sheet: str, required: tuple[str, ...] = ()) -> pd.Da
     return df
 
 
+def _source_path(input_dir: Path, name: str) -> Path:
+    """Accept the original challenge name or the documented legacy name, never both."""
+    candidates = [input_dir / candidate for candidate in (name, _NUMBERED_FILES[name])]
+    present = [path for path in candidates if path.is_file()]
+    if len(present) > 1:
+        raise ValueError(f"Ambiguous workbook names: {[path.name for path in present]}")
+    if not present:
+        raise FileNotFoundError(f"Input workbook missing: {candidates}")
+    return present[0]
+
+
 def extract(input_dir: Path) -> Sources:
     """Read the three source workbooks from ``input_dir``.
 
@@ -96,12 +109,8 @@ def extract(input_dir: Path) -> Sources:
     Returns:
         The raw tables and the SHA-256 of each input file.
     """
-    paths = {name: input_dir / name for name in (BASE_FILE, PDM_FILE, PEDIDOS_FILE)}
-    absent = [str(p) for p in paths.values() if not p.is_file()]
-    if absent:
-        raise FileNotFoundError(f"Input files not found: {absent}")
-
-    hashes = {name: _sha256(p) for name, p in paths.items()}
+    paths = {name: _source_path(input_dir, name) for name in (BASE_FILE, PDM_FILE, PEDIDOS_FILE)}
+    hashes = {path.name: _sha256(path) for path in paths.values()}
     materiais = _read_sheet(paths[BASE_FILE], _BASE_SHEET, _BASE_COLUMNS)
     pedidos = _read_sheet(paths[PEDIDOS_FILE], _PEDIDOS_SHEET, _PEDIDOS_COLUMNS)
     pdm = {sheet: _read_sheet(paths[PDM_FILE], sheet) for sheet in _PDM_SHEETS}

@@ -7,8 +7,11 @@ Exit code 1 when any case fails.
 import logging
 import sqlite3
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
+
+from etl_materiais.extract import BASE_FILE, _source_path
 
 from etl_materiais.normalize import (
     RULE_NCM,
@@ -93,11 +96,35 @@ def _check(case_id: str, got: object, want: object) -> bool:
     return ok
 
 
+def _check_source_names() -> bool:
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        try:
+            _source_path(root, BASE_FILE)
+            raise AssertionError("Missing workbook was accepted")
+        except FileNotFoundError:
+            pass
+        numbered = root / "01_base_materiais.xlsx"
+        numbered.touch()
+        assert _source_path(root, BASE_FILE) == numbered
+        legacy = root / BASE_FILE
+        legacy.touch()
+        try:
+            _source_path(root, BASE_FILE)
+            raise AssertionError("Ambiguous workbooks were accepted")
+        except ValueError:
+            pass
+        numbered.unlink()
+        assert _source_path(root, BASE_FILE) == legacy
+    return True
+
+
 def main() -> int:
     """Run every case and return the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     db = Path(sys.argv[1] if len(sys.argv) > 1 else "data/processed/materiais.sqlite")
-    results = [_check(cid, fn(), want) for cid, fn, want in _PURE_CASES]
+    results = [_check("source-workbook-names", _check_source_names(), True)]
+    results += [_check(cid, fn(), want) for cid, fn, want in _PURE_CASES]
     conn = sqlite3.connect(db)
     try:
         results += [
